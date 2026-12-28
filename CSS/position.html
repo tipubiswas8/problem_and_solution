@@ -1,0 +1,40 @@
+<style>
+  .parentDiv {
+    position: relative;
+    background-color: green;
+    height: 100vh;
+    width: 100%;
+  }
+  .childOne {
+    position: absolute;
+    background-color: magenta;
+    height: 50%;
+    width: 50%;
+    left: 10%;
+    bottom: 10%;
+  }
+  .grandchildDiv {
+    position: absolute;
+    background-color: blue;
+    height: 50%;
+    width: 50%;
+    left: 10%;
+    bottom: 10%;
+  }
+  .grandGrandchildDiv {
+    position: absolute;
+    background-color: yellow;
+    height: 50%;
+    width: 50%;
+    left: 10%;
+    bottom: 10%;
+  }
+</style>
+
+<div class="parentDiv">
+  <div class="childOne">
+    <div class="grandchildDiv">
+      <div class="grandGrandchildDiv"></div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,35 @@
+
+
+       
+        $supplierName = $this->input->post('SUPPLIER_NAME');
+
+        $duplicateChecker = function ($tableName = null, $condition = [], $columnName = '*') {
+           
+            $whereClause = [];
+            foreach ($condition as $key => $value) {
+                $trimedLTSpaces = trim($value);
+                // trim() function removes leading and trailing whitespace.
+                $trimedMultipleSpaces = preg_replace('/\s+/', ' ', $trimedLTSpaces);
+                //  preg_replace() function matches one or more whitespace characters (\s+) and replaces them with a single space.
+                $whereClause [] = "$key = '$trimedMultipleSpaces'";
+            }
+            $whereClause = implode(' AND ', $whereClause);
+
+            $sql = "SELECT $columnName FROM $tableName WHERE $whereClause";
+
+            $result = $this->db->query($sql)->row();
+
+            if ($result) {
+                return true;
+            } else {
+                return false;
+            }
+        };
+
+        $result =  $duplicateChecker('HLI_SUPPLIER', ['SUPPLIER_NAME' => $supplierName]);
+
+        if($result){
+            echo 'The Supplier Name Already Exists';
+        }
+
+        // do next
