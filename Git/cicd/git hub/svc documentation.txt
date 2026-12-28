@@ -1,0 +1,62 @@
+Why is this needed?
+
+Without installing it as a service:
+
+You must manually start the runner every time.
+If you close the terminal, the runner stops.
+After a server reboot, the runner does not start automatically.
+
+Installing it as a service makes the runner behave like services such as Nginx, MySQL, or Docker.
+
+2. sudo ./svc.sh start
+
+This starts the service immediately.
+
+Equivalent to:
+
+sudo systemctl start actions.runner.<service-name>
+
+Now the runner is waiting for GitHub Actions jobs.
+
+Why use a service instead of ./run.sh?
+Using ./run.sh
+./run.sh
+Good for testing.
+Keeps running only while the terminal is open.
+Stops if you press Ctrl+C.
+Stops after reboot.
+Using svc.sh
+sudo ./svc.sh install
+sudo ./svc.sh start
+Starts automatically when the server boots.
+Runs in the background.
+Continues running after you log out.
+Better for production or always-on CI/CD servers.
+Common service commands
+
+Check status:
+
+sudo ./svc.sh status
+
+or
+
+sudo systemctl status actions.runner.*
+
+Stop the runner:
+
+sudo ./svc.sh stop
+
+Restart it:
+
+sudo ./svc.sh stop
+sudo ./svc.sh start
+
+Uninstall the service:
+
+sudo ./svc.sh uninstall
+Do you always need it?
+
+Local testing: ❌ No. You can simply run:
+
+./run.sh
+Dedicated CI/CD server or VM: ✅ Yes. Installing it as a service is recommended so the runner survives logouts and reboots.

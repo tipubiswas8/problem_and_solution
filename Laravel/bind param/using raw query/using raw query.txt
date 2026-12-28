@@ -1,0 +1,102 @@
+
+
+// SELECT * FROM u3_attendance WHERE DATETIME BETWEEN TO_DATE(:fromDate, 'DD-MM-YYYY') AND TO_DATE(:toDate, 'DD-MM-YYYY') AND SERIALNO =:serialNo
+
+
+// method-1
+---------------------------------------------------------
+  public function attendanceCheckResult(Request $request)
+  {
+    $fromDate = $request->input('fromDate');
+    $toDate = $request->input('toDate');
+    $serialNo = $request->input('serialNo');
+
+    if ($serialNo) {
+      $sql = "SELECT * FROM u3_attendance WHERE DATETIME BETWEEN TO_DATE(:fromDate, 'DD-MM-YYYY') AND TO_DATE(:toDate, 'DD-MM-YYYY') AND SERIALNO = :serialNo";
+      $result = DB::connection('ati_erp')->select(DB::raw($sql), ['fromDate' => $fromDate, 'toDate' => $toDate, 'serialNo' => $serialNo]);
+      return response()->json($result);
+    }
+
+    $sql = "SELECT * FROM u3_attendance WHERE DATETIME BETWEEN TO_DATE(:fromDate, 'DD-MM-YYYY') AND TO_DATE(:toDate, 'DD-MM-YYYY')";
+    $result = DB::connection('ati_erp')->select(DB::raw($sql), ['fromDate' => $fromDate, 'toDate' => $toDate]);
+    return response()->json($result);
+  }
+
+
+// method-2
+---------------------------------------------------------
+public function attendanceCheckResult(Request $request) {
+    $fromDate = $request->input('fromDate');
+    $toDate = $request->input('toDate');
+    $serialNo = $request->input('serialNo');
+
+    $bindings = ['fromDate' => $fromDate, 'toDate' => $toDate];
+
+    $sql = "SELECT * FROM u3_attendance WHERE DATETIME BETWEEN TO_DATE(:fromDate, 'DD-MM-YYYY') AND TO_DATE(:toDate, 'DD-MM-YYYY')";
+
+    if ($serialNo) {
+        $sql .= " AND SERIALNO = :serialNo";
+        $bindings['serialNo'] = $serialNo;
+    }
+
+    $result = DB::connection('ati_erp')->select(DB::raw($sql), $bindings);
+
+    return response()->json($result);
+}
+
+
+// method-3
+------------------------------------------------------------
+  public function attendanceCheckResult()
+  {
+    $fromDate = request('fromDate');
+    $toDate = request('toDate');
+    $serialNo = request('serialNo');
+
+    // Use raw SQL for the date conversion
+    $query = DB::connection('ati_erp')->table('u3_attendance')
+              ->whereRaw("DATETIME BETWEEN TO_DATE(?, 'DD-MM-YYYY') AND TO_DATE(?, 'DD-MM-YYYY')", [$fromDate, $toDate]);
+
+    if ($serialNo) {
+        $query->where('SERIALNO', $serialNo);
+    }
+
+    $result = $query->get();
+
+    return response()->json($result);
+  }
+
+
+  // method-4
+  -------------------------------------------------------------
+  public function attendanceCheckResult(Request $request)
+  {
+    $fromDate = $request->input('fromDate');
+    $toDate = $request->input('toDate');
+    $serialNo = $request->input('serialNo');
+
+    if ($serialNo) {
+      $sql = "SELECT * FROM u3_attendance WHERE DATETIME BETWEEN TO_DATE(?, 'DD-MM-YYYY') AND TO_DATE(?, 'DD-MM-YYYY') AND SERIALNO = ?";
+      $result = DB::connection('ati_erp')->select(DB::raw($sql), [$fromDate, $toDate, $serialNo]);
+      return response()->json($result);
+    }
+
+    $sql = "SELECT * FROM u3_attendance WHERE DATETIME BETWEEN TO_DATE(?, 'DD-MM-YYYY') AND TO_DATE(?, 'DD-MM-YYYY')";
+    $result = DB::connection('ati_erp')->select(DB::raw($sql), [$fromDate, $toDate]);
+    return response()->json($result);
+  }
+
+
+  // method-5
+  -------------------------------------------------------------
+  public function attendanceCheckResult(){
+    $fromDate = request('fromDate');
+    $toDate = request('toDate');
+    $serialNo = request('serialNo');
+    $andSl = '';
+    if($serialNo){
+      $andSl = " AND SERIALNO = '$serialNo'";
+    }
+    $result = DB::connection('ati_erp')->select(DB::raw("SELECT * FROM u3_attendance WHERE DATETIME BETWEEN TO_DATE('$fromDate', 'DD-MM-YYYY') AND TO_DATE('$toDate', 'DD-MM-YYYY') $andSl"));
+    return response()->json($result);
+  }

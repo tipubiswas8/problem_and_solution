@@ -1,0 +1,33 @@
+
+
+try {
+    DB::connection('oracle')->getPdo();
+
+    echo "Oracle connection successful";
+    exit;
+} catch (\Exception $e) {
+    echo "Oracle connection failed: " . $e->getMessage();
+    exit;
+} 
+
+
+or
+
+
+Route::get('/test-oracle', function () {
+    try {
+        DB::connection('oracle')->getPdo();
+
+        return 'Oracle connection successful';
+    } catch (\Exception $e) {
+        return 'Oracle connection failed: ' . $e->getMessage();
+    }
+});
+
+
+
+or 
+
+
+$data = DB::connection('oracle')->select('SELECT SYSDATE FROM DUAL');
+dd($data);

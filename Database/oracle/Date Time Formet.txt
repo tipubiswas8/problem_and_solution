@@ -1,0 +1,12 @@
+
+// search 
+
+'fromDate' => date('d-m-Y', strtotime($this->input->post('fromDate')));
+'toDate' => date('d-m-Y', strtotime($this->input->post('toDate')));
+
+WHERE TRUNC(LOG_DATE) = TO_DATE('27-03-2024', 'DD-MM-YYYY')
+WHERE TRUNC(LOG_DATE) = TO_DATE('27-03-24', 'DD-MM-YY')
+WHERE TRUNC(LOG_DATE) BETWEEN TO_DATE('25-03-2024', 'DD-MM-YYYY') AND TO_DATE('27-03-2024', 'DD-MM-YYYY')
+
+// alternative date format using DATE insted of TO_DATE() function
+SELECT * FROM u3_attendance WHERE DATETIME BETWEEN DATE '2023-01-31' AND DATE '2024-01-31'

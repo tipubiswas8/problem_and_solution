@@ -1,0 +1,26 @@
+    
+    var submit_button = document.getElementsByName('submit_button').item(0);
+    var REQUISITION_QTY = document.getElementsByClassName('REQUISITION_QTY');
+    var current_balance = document.getElementsByClassName('current_balance');
+
+    // Convert HTMLCollection to Array
+    REQUISITION_QTY = Array.from(REQUISITION_QTY);
+    current_balance = Array.from(current_balance);
+
+    function updateSubmitButton() {
+        var enableSubmit = true;
+        REQUISITION_QTY.forEach(function(item, index) {
+            if (Number(item.value) > Number(current_balance[index].value)) {
+                enableSubmit = false;
+            }
+        });
+        submit_button.disabled = !enableSubmit;
+    }
+
+    // Add event listeners to each input field
+    REQUISITION_QTY.forEach(function(item) {
+        item.addEventListener('input', updateSubmitButton);
+    });
+
+    // Initial check
+    updateSubmitButton();

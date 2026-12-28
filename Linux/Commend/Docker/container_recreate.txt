@@ -1,0 +1,76 @@
+
+To recreate a Docker container, you have several options depending on what you want to achieve.
+===============================================================================================
+
+Option 1: Recreate with Docker Compose (Recommended)
+
+Recreate a specific service:
+
+docker compose up -d --force-recreate <service_name>
+
+Example:
+
+docker compose up -d --force-recreate php
+
+Recreate all services:
+
+docker compose up -d --force-recreate
+Option 2: Rebuild the Image and Recreate the Container
+
+If you changed the Dockerfile:
+
+docker compose up -d --build --force-recreate
+
+Or for a specific service:
+
+docker compose up -d --build --force-recreate php
+Option 3: Remove the Container and Create It Again
+docker compose rm -f php
+docker compose up -d php
+Option 4: Stop, Remove, and Recreate Everything
+docker compose down
+docker compose up -d
+
+If you also want to remove anonymous volumes:
+
+docker compose down -v
+docker compose up -d
+
+⚠️ -v removes volumes, which may delete database data if your database uses Docker-managed volumes.
+
+Option 5: Using Plain Docker (Without Compose)
+
+Remove the existing container:
+
+docker rm -f <container_name>
+
+Then create it again:
+
+docker run ...
+Useful Commands
+
+List containers:
+
+docker ps -a
+
+View logs:
+
+docker logs -f <container_name>
+
+Rebuild without using cache:
+
+docker compose build --no-cache
+docker compose up -d
+For your Laravel/Docker setup
+
+If you've modified the Dockerfile (e.g., installed a new PHP extension), the usual workflow is:
+
+docker compose down
+docker compose build --no-cache php
+docker compose up -d
+
+Or simply:
+
+docker compose up -d --build --force-recreate php
+
+This rebuilds the php image (if needed) and recreates the php container while leaving other services unchanged.

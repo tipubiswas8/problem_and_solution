@@ -1,0 +1,2 @@
+
+sudo chown -R sohel:sohel /home/sohel/tipu/projects/cicd

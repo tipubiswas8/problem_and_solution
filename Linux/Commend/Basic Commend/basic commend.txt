@@ -1,0 +1,79 @@
+
+
+$ whoami
+(আপনার username দেখাবে)
+
+$ pwd
+(current directory দেখাবে)
+
+$ ls
+(files list দেখাবে)
+
+$ mkdir myproject
+(folder তৈরি করুন)
+
+$ touch myproject.txt
+(file তৈরি করুন)
+
+$ cd ~
+(home/user এ যান)
+
+$ cd /
+(root এ যান)
+
+$ cd myproject
+(folder এ যান)
+
+$ ls -la
+(বিস্তারিত দেখুন)
+
+cd (change directory)
+cp (copy)
+rm (remove)
+
+System update
+$ sudo apt update
+$ sudo apt upgrade
+
+Installation
+$ sudo apt install nginx // nginx install 
+$ sudo apt install git //  Git install
+
+Install downloaded files (from downloas folder)
+$ sudo apt install ./google-chrome-stable_current_amd64.deb
+
+
+
+start nginx
+$ sudo systemctl start nginx
+$ sudo systemctl enable nginx
+
+Step 3: PHP ইনস্টল করুন
+$ sudo apt install php-fpm php-mysql php-curl php-gd
+
+Step 4: MySQL ইনস্টল করুন
+$ sudo apt install mysql-server
+$ sudo mysql_secure_installation
+
+Step 5:
+
+Step 6: Composer ইনস্টল করুন
+$ curl -sS https://getcomposer.org/installer | php
+$ sudo mv composer.phar /usr/local/bin/composer
+
+সব সেটআপ শেষ! ✅
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

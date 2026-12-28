@@ -1,0 +1,98 @@
+1.
+---------------------------
+# Initialize Git:
+git init
+
+2.
+---------------------------
+# Add individully
+git add app/Http/Controllers/Leave.php
+git add app/Http/routes.php
+git add resources/views/leave/leaveApplicationStatus.blade.php
+
+# Or all at once:
+git add \
+app/Http/Controllers/Leave.php \
+app/Http/routes.php \
+resources/views/leave/leaveApplicationStatus.blade.php
+
+# Add all
+git add .
+
+# Add all files in a specific directory
+git add resources/views/leave/
+
+# Add all modified files except specific ones
+# For example, if you don't want to add docker-compose.yml and config/app.php:
+git add .
+git restore --staged docker-compose.yml
+git restore --staged config/app.php
+
+# Commit
+git commit -m "Your commit message"
+
+git branch -M main
+
+# The -M option means:
+-m = rename a branch.
+-M = force rename a branch (even if the target branch name already exists).
+
+# The -u option means:
+git push -u origin main
+-u = --set-upstream
+It creates a link between your local branch (main) and the remote branch (origin/main).
+
+# Check branch
+git branch
+
+# Add remote 
+git remote add origin https://github.com/tipubiswas8/cicd.git
+
+# Remove remote
+git remote remove origin
+
+git push -u origin main
+
+Without -u, you must always specify:
+git push origin main
+git pull origin main
+
+With -u, Git remembers the relationship, so later you can simply use:
+git push
+git pull
+
+# Check remote 
+git remote -v
+
+
+# Configure globally (This applies to all Git repositories on your machine)
+git config --global user.name "Md. Sohel Rana T
+git config --global user.email "sohel@example.com"
+
+# Configure only this repository (If you want these settings only for the current project)
+git config user.name "Md. Sohel Rana Tipu"
+git config user.email "sohel@example.com"
+
+# Status
+git status 
+
+
+# Push 
+git push origin master
+git push origin main
+git push origin sohel
+
+# Pull 
+git pull origin master
+git pull origin main
+git pull origin sohel
+
+# Check Branch 
+git branch
+
+# Checkout (Switch Branch)
+gti checkout master 
+git checkout sohel 
+
+
+

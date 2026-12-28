@@ -1,0 +1,13 @@
+
+
+Useful Docker network commands
+==============================
+Command	                        		Purpose
+-----------------------------------------------------------------------
+docker network ls				List all networks
+docker network inspect NETWORK			Show network details
+docker network create NETWORK			Create a network
+docker network rm NETWORK			Remove a network
+docker network prune				Remove all unused networks
+docker network connect NETWORK CONTAINER	Connect a container
+docker network disconnect NETWORK CONTAINER	Disconnect a container

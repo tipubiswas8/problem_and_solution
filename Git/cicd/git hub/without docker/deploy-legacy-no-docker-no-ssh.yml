@@ -1,0 +1,200 @@
+# =============================================================================
+# GitHub Actions pipeline — LEGACY PHP/Laravel deploy, NO Docker, NO SSH
+# Path: .github/workflows/deploy.yml
+#
+# THE PATTERN: "self-hosted runner on target" + "atomic releases"
+# -------------------------------------------------------------------------
+# No SSH:  a GitHub Actions self-hosted runner is installed directly ON each
+#          deploy server. It polls GitHub over outbound HTTPS for jobs, so
+#          no inbound port needs to be opened and no SSH key is needed.
+#          `runs-on: [self-hosted, production]` routes the deploy job to
+#          run locally on that exact machine.
+#
+# No Docker: instead of pulling an image, the deploy step extracts a plain
+#          tarball into a timestamped `releases/<ts>/` folder, links in the
+#          shared `.env` and `storage/`, runs migrations, then atomically
+#          flips a `current` symlink to the new release. Your webserver's
+#          document root always points at `current`, so there's never a
+#          half-deployed state, and rollback is just re-pointing the symlink.
+#
+# Server layout expected on staging/production:
+#   /srv/app/
+#     releases/
+#       20260804153000/
+#       20260804120000/
+#     shared/
+#       .env
+#       storage/
+#     current -> releases/20260804153000
+#
+# ONE-TIME SETUP PER SERVER
+# -------------------------------------------------------------------------
+# 1. Runner (from repo Settings > Actions > Runners > New self-hosted runner):
+#      mkdir actions-runner && cd actions-runner
+#      # download + configure with the token GitHub gives you, then:
+#      ./config.sh --url https://github.com/<org>/<repo> \
+#                  --token <server-runner-token> \
+#                  --labels production        # or "staging" on that box
+#      sudo ./svc.sh install
+#      sudo ./svc.sh start
+#
+#    The runner needs PHP + Composer installed locally (matching your
+#    production PHP version) since jobs execute directly on this machine —
+#    no container involved.
+#
+# 2. Release folders:
+#      sudo mkdir -p /srv/app/releases /srv/app/shared/storage
+#      # put your real .env in /srv/app/shared/.env
+#      # put an empty Laravel storage skeleton in /srv/app/shared/storage
+#      sudo chown -R <runner-user>:<runner-user> /srv/app
+#
+# 3. The runner's service user needs passwordless sudo ONLY for the reload
+#    command, e.g. via /etc/sudoers.d/deploy:
+#      <runner-user> ALL=(ALL) NOPASSWD: /usr/bin/systemctl reload php5.6-fpm
+#
+# GITHUB SETUP
+# -------------------------------------------------------------------------
+# Settings > Environments: "staging" (no protection) and "production"
+# (add "Required reviewers" — this is your manual approval gate).
+# No secrets needed for deploy at all — nothing leaves the server.
+# =============================================================================
+
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # TEST — runs on a GitHub-hosted runner, every push/PR
+  # ---------------------------------------------------------------------------
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "5.6"        # match your production PHP version
+          extensions: oci8, mbstring, xml, curl, zip
+          tools: composer:v1        # Laravel 5.2 needs Composer 1.x
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare env
+        run: cp .env.testing .env && php artisan key:generate
+
+      - name: Run tests
+        run: php artisan test
+
+  # ---------------------------------------------------------------------------
+  # BUILD — produce a deployable tarball on a GitHub-hosted runner
+  # ---------------------------------------------------------------------------
+  build:
+    needs: test
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "5.6"
+          extensions: oci8, mbstring, xml, curl, zip
+          tools: composer:v1
+
+      - name: Install production dependencies
+        run: composer install --no-dev --optimize-autoloader --no-interaction
+
+      - name: Package release
+        run: |
+          tar --exclude='./.git' --exclude='./storage' --exclude='./.env' \
+              -czf release.tar.gz .
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release.tar.gz
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # DEPLOY — staging (runs directly ON the staging server, no SSH)
+  # ---------------------------------------------------------------------------
+  deploy_staging:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, staging]   # <- routes to the runner on staging
+    environment:
+      name: staging
+      url: https://staging.example.com
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      - name: Release + atomic switch
+        run: |
+          set -e
+          APP=/srv/app
+          RELEASE="$APP/releases/$(date +%Y%m%d%H%M%S)"
+          mkdir -p "$RELEASE"
+          tar -xzf release.tar.gz -C "$RELEASE"
+
+          ln -s "$APP/shared/.env" "$RELEASE/.env"
+          rm -rf "$RELEASE/storage"
+          ln -s "$APP/shared/storage" "$RELEASE/storage"
+
+          php "$RELEASE/artisan" migrate --force
+          php "$RELEASE/artisan" config:cache
+          php "$RELEASE/artisan" route:cache
+
+          ln -sfn "$RELEASE" "$APP/current"
+          sudo systemctl reload php5.6-fpm
+
+          # keep the last 5 releases for instant rollback, prune the rest
+          cd "$APP/releases" && ls -1t | tail -n +6 | xargs -r rm -rf
+
+  # ---------------------------------------------------------------------------
+  # DEPLOY — production (runs directly ON the production server, no SSH,
+  # gated by "Required reviewers" + only from a version tag = the release gate)
+  # ---------------------------------------------------------------------------
+  deploy_production:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: [self-hosted, production]  # <- routes to the runner on production
+    environment:
+      name: production
+      url: https://app.example.com
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      - name: Release + atomic switch
+        run: |
+          set -e
+          APP=/srv/app
+          RELEASE="$APP/releases/$(date +%Y%m%d%H%M%S)"
+          mkdir -p "$RELEASE"
+          tar -xzf release.tar.gz -C "$RELEASE"
+
+          ln -s "$APP/shared/.env" "$RELEASE/.env"
+          rm -rf "$RELEASE/storage"
+          ln -s "$APP/shared/storage" "$RELEASE/storage"
+
+          php "$RELEASE/artisan" migrate --force
+          php "$RELEASE/artisan" config:cache
+          php "$RELEASE/artisan" route:cache
+
+          ln -sfn "$RELEASE" "$APP/current"
+          sudo systemctl reload php5.6-fpm
+
+          cd "$APP/releases" && ls -1t | tail -n +6 | xargs -r rm -rf

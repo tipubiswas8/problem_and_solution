@@ -1,0 +1,30 @@
+
+// Method-1
+-------------------------------------------------------------------
+SELECT * FROM(
+    SELECT ROWNUM AS RN, A.* FROM (
+            SELECT * FROM pharma_raw_attendance
+    ) A
+ ) B 
+WHERE B.RN BETWEEN 1 AND 10
+
+
+
+// Method-2
+-------------------------------------------------------------------
+SELECT * FROM(
+            SELECT ROWNUM AS RN, B.* FROM pharma_raw_attendance B
+) A 
+WHERE A.RN BETWEEN 1 AND 20
+
+
+
+// Method-3
+-------------------------------------------------------------------
+SELECT * FROM (
+    SELECT ROWNUM RN, A.ID, A.SERIALNO, A.INOUT, A.ENROLLNO FROM (
+            SELECT * FROM pharma_raw_attendance
+    ) A
+    WHERE ROWNUM <= 50
+)
+WHERE RN >= 1;

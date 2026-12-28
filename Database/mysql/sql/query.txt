@@ -1,0 +1,21 @@
+    $maxId = DB::selectOne(DB::raw("select NVL(MAX(TO_NUMBER(SUBSTR(CUSTOMER_NO,0))),0) as MAXNUM   From PR_CUSTOMER"));
+
+
+Max Number:
+=============
+SELECT MAX(SL_NO) AS MAX_NUM FROM STUDENTS
+
+NVL (No Value or Null Value):
+================================
+SELECT NVL(MAX(SL_NO), 0) AS MAX_NUM  FROM STUDENTS
+
+Join:
+===========
+
+Left Join:
+===========
+SELECT M.*, E.FULL_NAME from hr_emp_movement M LEFT JOIN hr_employee E ON M.EMP_ID = E.EMP_ID
+
+Right Join:
+===========
+SELECT M.*, E.FULL_NAME from hr_emp_movement M RIGHT JOIN hr_employee E ON E.EMP_ID = M.EMP_ID

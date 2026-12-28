@@ -1,0 +1,61 @@
+
+Folder Doc
+==========
+
+# create a folder
+mkdir foldername
+mkdir "folder name"          # name with spaces
+mkdir -p parent/child/sub    # create nested folders at once
+
+# open a folder (enter it)
+cd foldername
+cd ..                        # go up one level
+cd ~                         # go to your home folder
+cd /                         # go to root
+pwd                          # show where you are now
+ls                           # list contents
+ls -al                       # list with details and hidden files
+
+# delete a folder
+rmdir foldername             # only works if the folder is empty
+rm -r foldername             # delete folder and everything inside
+rm -ri foldername            # same, but asks before each delete
+
+
+File Doc
+========
+
+# create a file
+touch filename
+touch "file name"            # name with spaces
+touch a.txt b.txt c.txt      # create several at once
+
+# open a file
+nano filename                # simple editor (recommended)
+less filename                # view only, scroll with arrows, quit with q
+xdg-open filename            # open in the default GUI app
+
+# read a file
+cat filename                 # print the whole file
+head -n 10 filename          # first 10 lines
+tail -n 10 filename          # last 10 lines
+tail -f filename             # follow a file live (good for logs)
+
+# edit a file
+nano filename                # Ctrl+O save, Enter confirm, Ctrl+X exit
+vim filename                 # i = insert, Esc then :wq = save and quit, :q! = quit without saving
+echo "text" >> filename      # append a line
+echo "text" > filename       # overwrite the file with a line
+
+# delete a file
+rm filename
+rm -i filename               # asks before deleting
+rm -f filename               # force, no prompt
+
+
+
+Extras worth adding to the doc:
+-------------------------------
+cp file1 file2               # copy a file
+cp -r folder1 folder2        # copy a folder
+mv old new                   # rename or move a file or folder

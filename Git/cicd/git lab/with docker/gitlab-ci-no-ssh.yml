@@ -1,0 +1,132 @@
+# =============================================================================
+# GitLab CI/CD pipeline — Dockerized Laravel deploy WITHOUT SSH
+#
+# THE PATTERN: "runner-on-target"
+# ---------------------------------
+# Instead of a central runner SSHing into staging/production, you register a
+# SEPARATE GitLab Runner directly ON each deploy server. The deploy job is
+# then routed to that specific runner via `tags:`, and it executes locally —
+# no SSH keys, no network hop, no open SSH port needed between CI and prod.
+# This is the standard self-hosted pattern when you're not on Kubernetes
+# (if you were on k8s, the equivalent agentless standard is the GitLab Agent
+# for Kubernetes — ask me if that's relevant to you).
+#
+# SETUP — do this once per server
+# ---------------------------------
+# On the STAGING server:
+#   sudo gitlab-runner register \
+#     --url https://your-gitlab-instance.com \
+#     --registration-token <staging-runner-token> \
+#     --executor docker \
+#     --docker-image myorg/php:8.3-full \
+#     --tag-list "staging" \
+#     --description "staging-deploy-runner"
+#
+# On the PRODUCTION server (repeat with its own token/tag):
+#   sudo gitlab-runner register \
+#     --url https://your-gitlab-instance.com \
+#     --registration-token <production-runner-token> \
+#     --executor docker \
+#     --docker-image myorg/php:8.3-full \
+#     --tag-list "production" \
+#     --description "production-deploy-runner"
+#
+# Each runner needs docker + docker compose installed locally, and the
+# gitlab-runner system user added to the `docker` group so it can run
+# `docker compose` directly on that box (no SSH involved at any point).
+#
+# For build/test jobs, keep using your normal shared/central runner —
+# only the deploy jobs need to run ON the target machines.
+# =============================================================================
+
+stages:
+  - test
+  - package
+  - deploy_staging
+  - deploy_production
+
+variables:
+  IMAGE_TAG: "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+  IMAGE_LATEST: "$CI_REGISTRY_IMAGE:latest"
+
+# -----------------------------------------------------------------------------
+# TEST — runs on your normal shared runner, every push/MR
+# -----------------------------------------------------------------------------
+test:
+  stage: test
+  image: myorg/php:8.3-full
+  services:
+    - name: myorg/oracle-xe:21
+      alias: db
+  variables:
+    DB_CONNECTION: oracle
+    DB_HOST: db
+  before_script:
+    - composer install --no-interaction --prefer-dist
+    - cp .env.testing .env || true
+    - php artisan key:generate
+  script:
+    - php artisan test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# -----------------------------------------------------------------------------
+# PACKAGE — build the image and push to GitLab's Container Registry
+# (also runs on your normal shared runner)
+# -----------------------------------------------------------------------------
+package:
+  stage: package
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - docker build -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .
+    - docker push "$IMAGE_TAG"
+    - docker push "$IMAGE_LATEST"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# -----------------------------------------------------------------------------
+# DEPLOY — staging (runs directly ON the staging server, no SSH)
+# -----------------------------------------------------------------------------
+deploy_staging:
+  stage: deploy_staging
+  tags:
+    - staging               # <- routes this job to the runner registered on staging
+  environment:
+    name: staging
+    url: https://staging.example.com
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - cd /srv/app
+    - docker compose pull
+    - docker compose up -d
+    - docker image prune -f
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# -----------------------------------------------------------------------------
+# DEPLOY — production (runs directly ON the production server, no SSH,
+# manual click + only from a version tag = the release gate)
+# -----------------------------------------------------------------------------
+deploy_production:
+  stage: deploy_production
+  tags:
+    - production            # <- routes this job to the runner registered on production
+  environment:
+    name: production
+    url: https://app.example.com
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - cd /srv/app
+    - docker compose pull
+    - docker compose up -d
+    - docker image prune -f
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_TAG'

@@ -1,0 +1,183 @@
+These four concepts are closely related, but they are not the same.
+1. What is Software?
+Software is a program or collection of programs designed to perform specific tasks on a computer.
+
+For example, on your Ubuntu machine:
+
+
+Visual Studio Code
+
+Code editor for PHP, JavaScript, Python, etc.
+
+
+
+
+Google Chrome
+
+Web browser
+
+
+
+
+Docker
+
+Containerization platform
+
+
+
+
+LibreOffice
+
+Office productivity software
+
+
+
+Software can contain many things:
+- Executable programs.
+- Configuration files.
+- Libraries.
+- Images and icons.
+- Documentation.
+- Other supporting resources.
+2. What is a Package?
+A Package is a collection of files and metadata organized for software installation, updating and removal.
+
+Think about installing Google Chrome.
+
+Chrome needs more than one file to work. It may need:
+- Application executable files.
+- Libraries.
+- Icons.
+- Desktop shortcuts.
+- Configuration and metadata.
+- Installation scripts.
+Instead of distributing all these files individually, they can be organized into a package.
+
+For example:
+
+google-chrome-stable_current_amd64.deb
+
+This is a Debian package containing the installation files and metadata for Google Chrome.
+
+In simple terms:
+- Software = The actual application.
+- Package = A structured way to distribute and install that application.
+3. What is inside a Package?
+Let's take a hypothetical package named myapp.deb.
+myapp.deb
+Package
+
+Application files
+
+Executable programs and application resources.
+Control information
+
+Package name, version, architecture and dependency information.
+Installation scripts
+
+Optional scripts that run during installation, configuration or removal.
+
+A Debian .deb package internally contains three main archive components:
+1. debian-binary – package format version.
+2. control.tar.* – metadata, control files and optional scripts.
+3. data.tar.* – files to be installed.
+4. What is a Package Manager?
+A package manager is a tool that manages software packages.
+
+For example, Ubuntu has:
+Package manager	What it manages
+APT	Debian packages from repositories
+DPKG	Local Debian package installation and removal
+Snap	Snap packages
+Flatpak	Flatpak applications
+Suppose you want to install VLC.
+
+You execute:
+sudo apt install vlc
+
+
+APT finds the VLC package, checks dependencies, downloads the required packages and uses DPKG to install them.
+5. What is a Repository?
+A Repository is a location where software packages are stored and made available for download.
+
+Think of it as an online software warehouse.
+
+Ubuntu has several official repository components:
+Repository component	Purpose
+Main	Officially supported free and open-source software
+Universe	Community-maintained free and open-source software
+Restricted	Software with restricted licensing, often hardware drivers
+Multiverse	Software with licensing or other restrictions
+For example, when you run:
+sudo apt update
+
+
+Ubuntu checks the configured repositories and downloads updated package information.
+
+You can see your configured APT repository sources using:
+cat /etc/apt/sources.list
+
+
+On newer Ubuntu versions, you may also find repository configuration here:
+ls /etc/apt/sources.list.d/
+
+
+6. Difference between Software, Package, Repository and Package Manager
+Term	Meaning	Example
+Software	Application or program	VLC
+Package	Organized installation files and metadata	vlc.deb
+Repository	Package storage location	Ubuntu archive
+Package Manager	Tool to manage packages	APT
+Package format	Structure used to distribute packages	DEB
+7. How everything works together
+Let's visualize the complete installation process.
+1. Software
+
+You want to install VLC.
+
+2. Repository
+
+Ubuntu repository contains the VLC package.
+
+3. Package Manager (APT)
+
+Finds, downloads and resolves dependencies.
+
+4. Package (DEB)
+
+Contains application files and installation metadata.
+
+5. DPKG
+
+Installs and configures the package.
+
+6. Installed Software
+
+VLC is ready to use.
+
+
+8. One more important concept: Dependencies
+A dependency is another package or software component that an application needs to work correctly.
+
+For example:
+
+Imagine:
+- Software A requires Library B.
+- Library B requires Library C.
+So, installing Software A may also require installing B and C.
+Software A
+
+Library B
+
+Library C
+
+A depends on B, and B depends on C.
+
+APT automatically resolves these dependencies when installing packages from configured repositories.
+
+You can inspect a package's dependencies using:
+apt depends vlc
+
+
+You can also see which packages depend on a particular package:
+apt rdepends vlc

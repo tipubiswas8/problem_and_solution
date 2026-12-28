@@ -1,0 +1,36 @@
+
+========================================================================================================
+If you want to discard all local changes and make your working directory exactly match origin/main, use:
+git fetch origin
+git reset --hard origin/main
+git clean -fd
+
+What these do:
+
+git fetch origin → Downloads the latest commits.
+git reset --hard origin/main → Resets all tracked files to match origin/main, discarding local modifications.
+git clean -fd → Removes untracked files and directories.
+
+After that:
+
+git status
+
+should show:
+
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+
+
+=========================================================================================================
+If these local changes are temporary
+
+You can discard them:
+
+git restore .
+
+or, if you also want to restore deleted files like test.txt:
+
+git restore .
+git restore test.txt

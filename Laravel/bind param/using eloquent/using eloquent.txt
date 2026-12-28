@@ -1,0 +1,23 @@
+
+
+// SELECT * FROM u3_attendance WHERE DATETIME BETWEEN TO_DATE(:fromDate, 'DD-MM-YYYY') AND TO_DATE(:toDate, 'DD-MM-YYYY') AND SERIALNO =:serialNo
+
+public function attendanceCheckResult(Request $request) {
+    $fromDate = date('Y-m-d', strtotime($request->input('fromDate'))) ;
+    $toDate = date('Y-m-d', strtotime($request->input('toDate'))) ;
+    $serialNo = $request->input('serialNo');
+
+        // Build the query using Eloquent
+        $query = U3Attendance::whereBetween('DATETIME', [$fromDate, $toDate]);
+
+        if ($serialNo) {
+            $query->where('SERIALNO', $serialNo);
+        }
+
+        // Execute the query and get the results
+        $result = $query->get();
+
+        // Return the results as JSON
+        return response()->json($result);
+}
+

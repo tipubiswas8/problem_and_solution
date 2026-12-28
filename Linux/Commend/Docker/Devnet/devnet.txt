@@ -1,0 +1,73 @@
+
+Create devnet:
+============================================
+docker network create devnet
+
+
+Usage:
+============================================
+
+1.__________________
+services:
+  php:
+    image: php85-cicd-image:1.0
+    container_name: cicd-one
+    volumes:
+      - ./:/var/www/html
+    networks:
+      devnet:
+        aliases:
+          - php-cicd-one
+
+  nginx:
+    image: myorg/nginx:latest
+    container_name: nginx-for-cicd-one
+    environment:
+      SERVER_NAME: localhost
+      DOCUMENT_ROOT: /var/www/html/public # public for laravel project
+      PHP_UPSTREAM: php-cicd-one   # service name = DNS name on devnet, # unique alias
+    volumes:
+      - ./:/var/www/html
+    ports:
+      - "8085:80"
+    depends_on:
+      - php
+    networks: [devnet]
+
+networks:
+  devnet:
+    external: true
+    driver: bridge
+    
+
+2.__________________
+services:
+  php:
+    image: php85-cicd-image:1.0
+    container_name: cicd-two
+    volumes:
+      - ./:/var/www/html
+    networks:
+      devnet:
+        aliases:
+          - php-cicd-two
+
+  nginx:
+    image: myorg/nginx:latest
+    container_name: nginx-for-cicd-two
+    environment:
+      SERVER_NAME: localhost
+      DOCUMENT_ROOT: /var/www/html/public  # public for laravel project
+      PHP_UPSTREAM: php-cicd-two   # service name = DNS name on devnet, # unique alias
+    volumes:
+      - ./:/var/www/html
+    ports:
+      - "8086:80"
+    depends_on:
+      - php
+    networks: [devnet]
+
+networks:
+  devnet:
+    external: true
+    driver: bridge

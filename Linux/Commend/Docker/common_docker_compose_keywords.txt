@@ -1,0 +1,16 @@
+
+
+Common Docker Compose keywords
+==============================
+Keyword			Mandatory?	Purpose
+------------------------------------------------
+services		Yes		Defines application services
+image			No*		Specifies the Docker image
+build			No*		Builds an image from a Dockerfile
+container_name		No		Sets a custom container name
+ports			No		Maps host and container ports
+volumes			No		Mounts files or directories
+environment		No		Sets environment variables
+depends_on		No		Defines service dependencies
+networks		No		Configures networks
+restart			No		Sets restart policy

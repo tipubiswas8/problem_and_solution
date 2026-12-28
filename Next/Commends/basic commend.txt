@@ -1,0 +1,3 @@
+
+# cache clear commend
+Remove-Item -Recurse -Force .next

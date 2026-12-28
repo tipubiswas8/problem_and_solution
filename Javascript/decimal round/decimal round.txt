@@ -1,0 +1,29 @@
+
+
+
+  function decimalRound1(inputNumber) {
+            let decimalFound = inputNumber.indexOf(".");
+            if(decimalFound==-1) return inputNumber;
+            
+
+
+            let v3 = inputNumber.toFixed(3);
+            console.log(v3);
+            let v2 = Number(v3.substring(0,v3.length - 1));
+            console.log(v2);
+            let lastDigit = v3.slice(-1);
+            console.log(lastDigit);
+            if(Number(lastDigit)>=5){
+                v2 = v2+0.01;
+            }
+            console.log(v2.toFixed(2));
+            return v2.toFixed(2);
+            
+            //var rounded1 = Math.round(inputNumber * 100) / 100;
+            //return rounded1;
+        }
+
+        function decimalRound(num, decimalPlaces = 2) {
+            return new Decimal(num).toDecimalPlaces(decimalPlaces).toNumber();
+        }
+        

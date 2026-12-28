@@ -1,0 +1,44 @@
+
+
+Option 1: 
+==============
+Fresh Migration & Seed via Alembic (Recommended — keeps PostGIS & containers running)
+bash
+# 1. Roll back all migrations (0008 -> base), dropping all application tables
+docker compose exec backend alembic downgrade base
+# 2. Re-apply all migrations from scratch (0001 -> 0008)
+docker compose exec backend alembic upgrade head
+# 3. Seed RBAC roles/permissions, bootstrap super_admin, default settings, and categories/professions
+docker compose exec backend python -m app.scripts.seed
+
+One-liner:
+
+bash
+docker compose exec backend sh -c "alembic downgrade base && alembic upgrade head && python -m app.scripts.seed"
+
+Option 2: 
+==============
+Hard Reset the PostgreSQL Database (if migration history itself is out of sync)
+
+If alembic downgrade base fails because of manual database edits, recreate the servicebee database directly, then migrate and seed:
+
+bash
+# 1. Stop backend and worker so no active DB connections block DROP DATABASE
+docker compose stop backend worker
+# 2. Drop and recreate the database, then re-enable PostGIS
+docker compose exec postgres psql -U servicebee_user -d postgres -c "DROP DATABASE IF EXISTS servicebee; CREATE DATABASE servicebee OWNER servicebee_user;"
+docker compose exec postgres psql -U servicebee_user -d servicebee -c "CREATE EXTENSION IF NOT EXISTS postgis;"
+# 3. Start backend/worker, apply migrations, and seed
+docker compose up -d backend worker
+docker compose exec backend alembic upgrade head
+docker compose exec backend python -m app.scripts.seed
+
+Useful Related Commands
+========================
+Re-run only the seeder (safe anytime — seed.py is idempotent):
+bash
+docker compose exec backend python -m app.scripts.seed
+Verify current migration status & check for pending model diffs:
+bash
+docker compose exec backend alembic current
+docker compose exec backend alembic check

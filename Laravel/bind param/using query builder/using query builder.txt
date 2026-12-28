@@ -1,0 +1,103 @@
+
+
+// SELECT * FROM u3_attendance WHERE DATETIME BETWEEN TO_DATE(:fromDate, 'DD-MM-YYYY') AND TO_DATE(:toDate, 'DD-MM-YYYY') AND SERIALNO =:serialNo
+
+
+// method-1 // using whereRaw function
+---------------------------------------------------------
+  public function attendanceCheckResult(Request $request) {
+    $fromDate = $request->input('fromDate');
+    $toDate = $request->input('toDate');
+    $serialNo = $request->input('serialNo');
+
+    // Ensure that the input dates are validated and properly formatted
+    $fromDateFormatted = "TO_DATE('$fromDate', 'DD-MM-YYYY')";
+    $toDateFormatted = "TO_DATE('$toDate', 'DD-MM-YYYY')";
+
+    // Use raw SQL for the date comparison
+    $query = DB::connection('ati_erp')->table('u3_attendance')
+              ->whereRaw("DATETIME BETWEEN $fromDateFormatted AND $toDateFormatted");
+
+    if ($serialNo) {
+        $query->where('SERIALNO', $serialNo);
+    }
+
+    $result = $query->get();
+
+    return response()->json($result);
+}
+
+
+
+// method-2 using datetime interface
+---------------------------------------------------------
+  public function attendanceCheckResult(Request $request) {
+    $fromDate = \DateTime::createFromFormat('d-m-Y', $request->input('fromDate'))->format('Y-m-d');
+    $toDate = \DateTime::createFromFormat('d-m-Y', $request->input('toDate'))->format('Y-m-d');
+    $serialNo = $request->input('serialNo');
+
+    // Query the database using the formatted dates
+    $query = DB::connection('ati_erp')->table('u3_attendance')
+              ->whereBetween('DATETIME', [$fromDate, $toDate]);
+
+    if ($serialNo) {
+        $query->where('SERIALNO', $serialNo);
+    }
+
+    $result = $query->get();
+
+    return response()->json($result);
+}
+
+
+// method-3 // using carbon
+---------------------------------------------------------
+use Carbon\Carbon;
+
+  public function attendanceCheckResult(Request $request)
+  {
+    $fromDate = Carbon::createFromFormat('d-m-Y', $request->input('fromDate'))->format('Y-m-d');
+    $toDate = Carbon::createFromFormat('d-m-Y', $request->input('toDate'))->format('Y-m-d');
+    $serialNo = $request->input('serialNo');
+
+    // Query the database using the formatted dates
+    $query = DB::connection('ati_erp')->table('u3_attendance')
+      ->whereBetween('DATETIME', [$fromDate, $toDate]);
+
+    if ($serialNo) {
+      $query->where('SERIALNO', $serialNo);
+    }
+
+    $result = $query->get();
+
+    return response()->json($result);
+  }
+
+
+
+// method-4 // using row php
+---------------------------------------------------------
+  public function attendanceCheckResult(Request $request)
+  {
+    $fromDate = date('Y-m-d', strtotime($request->input('fromDate'))) ;
+    $toDate = date('Y-m-d', strtotime($request->input('toDate'))) ;
+    $serialNo = $request->input('serialNo');
+
+    // Query the database using the formatted dates
+    $query = DB::connection('ati_erp')->table('u3_attendance')
+      ->whereBetween('DATETIME', [$fromDate, $toDate]);
+
+    if ($serialNo) {
+      $query->where('SERIALNO', $serialNo);
+    }
+
+    $result = $query->get();
+
+    return response()->json($result);
+  }
+
+
+
+
+
+

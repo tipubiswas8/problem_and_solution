@@ -1,0 +1,65 @@
+
+
+# 1. Install Laravel application
+laravel new native-app
+
+# 2. Go to project root
+cd native-app
+
+# 3. Install NativePHP mobile package
+composer require nativephp/mobile
+
+# 4. Install NativePHP (creates android/ios project)
+php artisan native:install
+
+# 5. Add app configuration in .env
+NATIVEPHP_APP_ID=com.example.nativeapp
+NATIVEPHP_APP_NAME="My Mobile App"
+
+# 6. Run Laravel (optional but useful for testing)
+php artisan serve
+
+# 7. Install Android Platform Tools (Windows)
+Add Android Platform Tools Path for adb to Environment Variables
+
+check abd: which adb
+check version: adb version
+
+# 8. Install Java and add Java Path to Environment Variables (Windows)
+like: D:\Java\jdk-21.0.8\bin
+
+check java version: java -version
+check java compiler version: javac -version
+
+# 9. install android studio and emulator
+
+# 10. run android emulator from android studio
+Check Devices: adb devices
+
+# 11. set ANDROID_HOME
+find sdk path (you will found like this): C:\Users\Sohel\AppData\Local\Android\Sdk
+add this to environment variable (user variable): 
+variable : ANDROID_HOME
+value    : C:\Users\Sohel\AppData\Local\Android\Sdk
+
+then add this to environment variable (system variable -> path): 
+%ANDROID_HOME%\platform-tools
+%ANDROID_HOME%\emulator
+%ANDROID_HOME%\tools
+%ANDROID_HOME%\tools\bin
+
+# 12. do fix local properties
+Go to: C:\example-app\nativephp\android\local.properties
+Open file and set sdk path like this:
+sdk.dir=C:\\Users\\Sohel\\AppData\\Local\\Android\\Sdk
+
+# 13. Run Native app (run this by git bash if you use windows).
+php artisan native:run
+
+
+
+
+php artisan native:build
+php artisan native:package
+php artisan native:emulator
+

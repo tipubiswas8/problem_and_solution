@@ -1,0 +1,13 @@
+
+
+Method 1: Using zip (recommended)
+=================================
+zip -r archive_name.zip folder_name
+
+Example:
+zip -r docker-infra.zip docker-infra
+
+This creates:
+docker-infra.zip
+
+containing the entire docker-infra folder.

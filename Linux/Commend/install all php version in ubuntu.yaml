@@ -1,0 +1,281 @@
+
+-------------------------------------------------------------------------------------------
+install Default PHP 8.5 (from Ubuntu repositories)
+# Update package index
+sudo apt update
+
+# Install PHP CLI
+sudo apt install php -y
+
+# Verify installation
+php -v
+
+
+---------------------------------------------------------------------------------------------
+Install All PHP Versions
+# Install PHP 5.6
+sudo apt install php5.6 php5.6-cli php5.6-fpm php5.6-mysql php5.6-curl php5.6-mbstring php5.6-xml php5.6-zip php5.6-gd -y
+
+# Install PHP 7.0
+sudo apt install php7.0 php7.0-cli php7.0-fpm php7.0-mysql php7.0-curl php7.0-mbstring php7.0-xml php7.0-zip php7.0-gd -y
+
+# Install PHP 7.1
+sudo apt install php7.1 php7.1-cli php7.1-fpm php7.1-mysql php7.1-curl php7.1-mbstring php7.1-xml php7.1-zip php7.1-gd -y
+
+# Install PHP 7.2
+sudo apt install php7.2 php7.2-cli php7.2-fpm php7.2-mysql php7.2-curl php7.2-mbstring php7.2-xml php7.2-zip php7.2-gd -y
+
+# Install PHP 7.3
+sudo apt install php7.3 php7.3-cli php7.3-fpm php7.3-mysql php7.3-curl php7.3-mbstring php7.3-xml php7.3-zip php7.3-gd -y
+
+# Install PHP 7.4
+sudo apt install php7.4 php7.4-cli php7.4-fpm php7.4-mysql php7.4-curl php7.4-mbstring php7.4-xml php7.4-zip php7.4-gd -y
+
+# Install PHP 8.0
+sudo apt install php8.0 php8.0-cli php8.0-fpm php8.0-mysql php8.0-curl php8.0-mbstring php8.0-xml php8.0-zip php8.0-gd -y
+
+# Install PHP 8.1
+sudo apt install php8.1 php8.1-cli php8.1-fpm php8.1-mysql php8.1-curl php8.1-mbstring php8.1-xml php8.1-zip php8.1-gd -y
+
+# Install PHP 8.2
+sudo apt install php8.2 php8.2-cli php8.2-fpm php8.2-mysql php8.2-curl php8.2-mbstring php8.2-xml php8.2-zip php8.2-gd -y
+
+# Install PHP 8.3
+sudo apt install php8.3 php8.3-cli php8.3-fpm php8.3-mysql php8.3-curl php8.3-mbstring php8.3-xml php8.3-zip php8.3-gd -y
+
+# Install PHP 8.4
+sudo apt install php8.4 php8.4-cli php8.4-fpm php8.4-mysql php8.4-curl php8.4-mbstring php8.4-xml php8.4-zip php8.4-gd -y
+
+# Install PHP 8.5
+sudo apt install php8.5 php8.5-cli php8.5-fpm php8.5-mysql php8.5-curl php8.5-mbstring php8.5-xml php8.5-zip php8.5-gd -y
+
+-----------------------------------------------------------------------------------------------------
+Or install all at once:
+
+sudo apt install php{5.6,7.0,7.1,7.2,7.3,7.4,8.0,8.1,8.2,8.3,8.4,8.5}-{cli,fpm,mysql,curl,mbstring,xml,zip,gd} -y
+
+
+------------------------------------------------------------------------------------------------------
+Verify All Versions Installed
+# Check all installed versions
+php5.6 -v
+php7.0 -v
+php7.1 -v
+php7.2 -v
+php7.3 -v
+php7.4 -v
+php8.0 -v
+php8.1 -v
+php8.2 -v
+php8.3 -v
+php8.4 -v
+php8.5 -v
+
+# List all FPM services
+sudo systemctl list-units | grep php.*-fpm
+
+
+------------------------------------------------------------------------------------------------------
+Easy Switching Commands
+Switch CLI Version (for command line):
+
+# Interactive menu
+sudo update-alternatives --config php
+
+# Or set directly
+sudo update-alternatives --set php /usr/bin/php8.5  # Switch to PHP 8.5
+sudo update-alternatives --set php /usr/bin/php5.6  # Switch to PHP 5.6
+sudo update-alternatives --set php /usr/bin/php7.4  # Switch to PHP 7.4
+
+# Verify current version
+php -v
+
+
+-----------------------------------------------------------------------------------------------------
+To Switch PHP Versions Anytime (for Nginx):
+# Switch to PHP 8.5
+sudo sed -i 's|fastcgi_pass unix:/run/php/php.*-fpm.sock;|fastcgi_pass unix:/run/php/php8.5-fpm.sock;|g' /etc/nginx/sites-available/default
+
+# Switch to PHP 8.4
+sudo sed -i 's|fastcgi_pass unix:/run/php/php.*-fpm.sock;|fastcgi_pass unix:/run/php/php8.4-fpm.sock;|g' /etc/nginx/sites-available/default
+
+# Switch to PHP 8.3
+sudo sed -i 's|fastcgi_pass unix:/run/php/php.*-fpm.sock;|fastcgi_pass unix:/run/php/php8.3-fpm.sock;|g' /etc/nginx/sites-available/default
+
+# Switch to PHP 8.2
+sudo sed -i 's|fastcgi_pass unix:/run/php/php.*-fpm.sock;|fastcgi_pass unix:/run/php/php8.2-fpm.sock;|g' /etc/nginx/sites-available/default
+
+# Switch to PHP 8.1
+sudo sed -i 's|fastcgi_pass unix:/run/php/php.*-fpm.sock;|fastcgi_pass unix:/run/php/php8.1-fpm.sock;|g' /etc/nginx/sites-available/default
+
+# Switch to PHP 8.0
+sudo sed -i 's|fastcgi_pass unix:/run/php/php.*-fpm.sock;|fastcgi_pass unix:/run/php/php8.0-fpm.sock;|g' /etc/nginx/sites-available/default
+
+# Switch to PHP 7.4
+sudo sed -i 's|fastcgi_pass unix:/run/php/php.*-fpm.sock;|fastcgi_pass unix:/run/php/php7.4-fpm.sock;|g' /etc/nginx/sites-available/default
+
+# Switch to PHP 7.3
+sudo sed -i 's|fastcgi_pass unix:/run/php/php.*-fpm.sock;|fastcgi_pass unix:/run/php/php7.3-fpm.sock;|g' /etc/nginx/sites-available/default
+
+# Switch to PHP 7.2
+sudo sed -i 's|fastcgi_pass unix:/run/php/php.*-fpm.sock;|fastcgi_pass unix:/run/php/php7.2-fpm.sock;|g' /etc/nginx/sites-available/default
+
+# Switch to PHP 7.1
+sudo sed -i 's|fastcgi_pass unix:/run/php/php.*-fpm.sock;|fastcgi_pass unix:/run/php/php7.1-fpm.sock;|g' /etc/nginx/sites-available/default
+
+# Switch to PHP 7.0
+sudo sed -i 's|fastcgi_pass unix:/run/php/php.*-fpm.sock;|fastcgi_pass unix:/run/php/php7.0-fpm.sock;|g' /etc/nginx/sites-available/default
+
+# Switch to PHP 5.6
+sudo sed -i 's|fastcgi_pass unix:/run/php/php.*-fpm.sock;|fastcgi_pass unix:/run/php/php5.6-fpm.sock;|g' /etc/nginx/sites-available/default
+
+# Test and restart
+sudo nginx -t && sudo systemctl restart nginx
+
+
+==========
+Optional
+==========
+------------------------------------------------------------------------------------------------------
+Setup update-alternatives (Easy Switching)
+This allows you to switch PHP versions with a single command:
+
+
+# Register PHP 5.6
+sudo update-alternatives --install /usr/bin/php php /usr/bin/php5.6 56
+
+# Register PHP 7.0
+sudo update-alternatives --install /usr/bin/php php /usr/bin/php7.0 70
+
+# Register PHP 7.1
+sudo update-alternatives --install /usr/bin/php php /usr/bin/php7.1 71
+
+# Register PHP 7.2
+sudo update-alternatives --install /usr/bin/php php /usr/bin/php7.2 72
+
+# Register PHP 7.3
+sudo update-alternatives --install /usr/bin/php php /usr/bin/php7.3 73
+
+# Register PHP 7.4
+sudo update-alternatives --install /usr/bin/php php /usr/bin/php7.4 74
+
+# Register PHP 8.0
+sudo update-alternatives --install /usr/bin/php php /usr/bin/php8.0 80
+
+# Register PHP 8.1
+sudo update-alternatives --install /usr/bin/php php /usr/bin/php8.1 81
+
+# Register PHP 8.2
+sudo update-alternatives --install /usr/bin/php php /usr/bin/php8.2 82
+
+# Register PHP 8.3
+sudo update-alternatives --install /usr/bin/php php /usr/bin/php8.3 83
+
+# Register PHP 8.4
+sudo update-alternatives --install /usr/bin/php php /usr/bin/php8.4 84
+
+# Register PHP 8.5
+sudo update-alternatives --install /usr/bin/php php /usr/bin/php8.5 85
+
+
+---------------------------------------------------------------------
+Switch FPM Version (for web server - Nginx):
+# For Nginx, edit your server block:
+# Change fastcgi_pass to point to the desired PHP-FPM socket
+
+# PHP 8.5 (default socket)
+fastcgi_pass unix:/run/php/php-fpm.sock;
+
+# PHP 8.1
+fastcgi_pass unix:/run/php/php8.1-fpm.sock;
+
+# PHP 5.6
+fastcgi_pass unix:/run/php/php5.6-fpm.sock;
+
+# Then restart Nginx
+sudo systemctl reload nginx
+
+
+
+------------------------------------------------------------------------
+Switch Apache Module:
+# Disable current PHP module
+sudo a2dismod php8.5
+
+# Enable desired version
+sudo a2enmod php5.6
+
+# Restart Apache
+sudo systemctl reload apache2
+
+
+-----------------------------------------------------------------------
+Start/Stop Specific PHP Versions
+# Start all FPM services
+sudo systemctl start php5.6-fpm php7.4-fpm php8.1-fpm php8.5-fpm
+
+# Enable at boot
+sudo systemctl enable php5.6-fpm php7.4-fpm php8.1-fpm php8.5-fpm
+
+# Check status
+sudo systemctl status php8.5-fpm
+sudo systemctl status php5.6-fpm
+
+# Stop a specific version
+sudo systemctl stop php7.2-fpm
+
+# Restart FPM
+sudo systemctl restart php8.5-fpm
+
+
+
+
+
+------------------------------------------------------------------------
+Stop & Disable Apache
+# Stop Apache
+sudo systemctl stop apache2
+
+# Disable Apache from starting automatically
+sudo systemctl disable apache2
+
+# Verify Apache is stopped
+sudo systemctl status apache2
+
+If You Accidentally Need Apache Later:
+# Enable Apache again
+sudo systemctl enable apache2
+sudo systemctl start apache2
+
+# But you'd need to change Nginx port to avoid conflict:
+# Edit /etc/nginx/sites-available/default and change:
+# listen 8080 instead of 80;
+
+
+-----------------------------------------------------------------------
+Verify Nginx is Running
+# Check Nginx status
+sudo systemctl status nginx
+
+# Verify Nginx is listening on port 80
+sudo netstat -tlnp | grep :80
+You should see:
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      1234/nginx: master
+
+Now Test Nginx + PHP
+Open your browser and go to:
+http://localhost/test.php
+You should now see the PHP version (not Apache's default page)! ✅
+
+
+
+-----------------------------------------------------------------------
+Verify PHP-FPM is Working
+# Check which PHP is running
+ps aux | grep php-fpm | head -3
+
+# Check current Nginx PHP config
+grep fastcgi_pass /etc/nginx/sites-available/default | grep -v "^#"
+
+
+

@@ -1,0 +1,261 @@
+Step 1: Install GitLab Runner on Ubuntu VM
+
+Run on the Ubuntu VM:
+
+curl -L https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh | sudo bash
+
+sudo apt install gitlab-runner -y
+
+Check:
+
+gitlab-runner --version
+Step 2: Get Runner Registration Token
+
+In GitLab:
+
+Project → Settings → CI/CD → Runners
+
+Copy the Project runner token.
+
+Step 3: Register the Runner
+sudo gitlab-runner register
+
+Answer like this:
+
+GitLab instance URL: https://gitlab.com/
+Registration token: <YOUR_TOKEN>
+Description: ubuntu-docker-runner
+Tags: docker,production
+Executor: shell
+
+For your case, shell executor is easiest because the VM already has Docker installed.
+
+Step 4: Create .gitlab-ci.yml
+
+In the root of your project:
+
+stages:
+
+deploy
+
+deploy_production:
+stage: deploy
+tags:
+- docker
+- production
+
+only:
+- main
+
+script:
+- echo "Starting deployment..."
+
+# Go to project directory on VM
+- cd /home/sohel/projects/myapp
+
+# Get latest code
+- git pull origin main
+
+# Laravel dependencies
+- docker compose exec -T php composer install --no-dev --optimize-autoloader
+
+# Run migrations
+- docker compose exec -T php php artisan migrate --force
+
+# Clear cache
+- docker compose exec -T php php artisan config:clear
+- docker compose exec -T php php artisan cache:clear
+- docker compose exec -T php php artisan route:clear
+
+# Rebuild containers if needed
+- docker compose up -d --build
+
+- echo "Deployment completed"
+Step 5: Clone Project on the VM
+
+The runner deploys inside the VM, so clone the repo once:
+
+mkdir -p /home/sohel/projects
+cd /home/sohel/projects
+
+git clone https://gitlab.com/your-username/your-project.git myapp
+cd myapp
+
+docker compose up -d
+Step 6: Push Code
+
+From Windows:
+
+git add .
+git commit -m "Add CI/CD pipeline"
+git push origin main
+
+GitLab will automatically:
+
+1. Push detected
+
+You push code to the main branch.
+
+2. Pipeline starts
+
+GitLab creates a new CI/CD pipeline for that commit.
+
+3. Runner executes
+
+Your Ubuntu VM runner receives the job and runs the deployment script.
+
+4. Application updates
+
+Docker containers rebuild, Laravel migrations run, caches clear, and the live app is updated automatically.
+
+Better Approach (No git pull)
+
+A cleaner production pipeline:
+
+script:
+  - docker compose down
+  - docker compose up -d --build
+
+GitLab Runner already has the latest source code in its working directory, so you can deploy directly from there instead of doing git pull.
+
+Example:
+
+deploy_production:
+stage: deploy
+tags:
+- docker
+
+only:
+- main
+
+script:
+- docker compose up -d --build
+- docker compose exec -T php composer install --no-dev --optimize-autoloader
+- docker compose exec -T php php artisan migrate --force
+- docker compose exec -T php php artisan optimize
+
+This is the preferred GitLab CI/CD style.
+
+For Your Existing Docker Setup
+
+Because you already use:
+
+php:8.5-fpm
+
+nginx
+
+mysql
+
+docker compose
+
+your final deployment job will probably look like:
+
+stages:
+
+deploy
+
+variables:
+COMPOSE_PROJECT_NAME: ati-erp
+
+deploy_live:
+stage: deploy
+tags:
+- docker
+
+only:
+- main
+
+script:
+- docker compose up -d --build
+- docker compose exec -T php composer install --no-dev --prefer-dist --optimize-autoloader
+- docker compose exec -T php php artisan migrate --force
+- docker compose exec -T php php artisan config
+- docker compose exec -T php php artisan route
+- docker compose exec -T php php artisan view
+
+Add Environment Variables
+
+In GitLab:
+
+Settings → CI/CD → Variables
+
+Add secrets such as:
+
+Key
+
+	
+
+Value
+
+
+
+
+APP_ENV
+
+	
+
+production
+
+
+
+
+APP_KEY
+
+	
+
+your Laravel key
+
+
+
+
+DB_PASSWORD
+
+	
+
+database password
+
+
+
+
+REDIS_PASSWORD
+
+	
+
+redis password
+
+Then reference them in the pipeline if needed.
+
+Complete Flow
+Windows PC
+    │
+    └── git push
+            │
+            ▼
+      GitLab Repository
+            │
+            ▼
+      GitLab Pipeline
+            │
+            ▼
+      GitLab Runner (Ubuntu VM)
+            │
+            ├── docker compose build
+            ├── composer install
+            ├── php artisan migrate
+            └── restart containers
+            │
+            ▼
+        Live Application
+Useful Commands
+Check runner status
+sudo gitlab-runner status
+View runner logs
+sudo journalctl -u gitlab-runner -f
+Test pipeline locally
+sudo gitlab-runner exec shell deploy_live
+
+The key point is:
+
+GitLab CI/CD does not use GitHub Actions. You should create a .gitlab-ci.yml file and install a GitLab Runner on your Ubuntu VM. Since you already have Docker running on that VM, the shell executor + Docker Compose deployment is the simplest and most reliable approach for your Laravel project.
+
+If you want, I can also help you create a production-ready .gitlab-ci.yml specifically for your current Laravel + Docker Compose + Oracle/MySQL setup using the exact container names you already showed in previous conversations.

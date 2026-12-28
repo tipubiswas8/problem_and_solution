@@ -1,0 +1,14 @@
+
+
+# Add the GitLab Runner repository
+curl -L "https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.rpm.sh" | sudo bash
+
+# Install GitLab Runner
+sudo yum install gitlab-runner -y
+
+# Enable and start the service
+sudo systemctl enable gitlab-runner
+sudo systemctl start gitlab-runner
+
+# Check status
+sudo systemctl status gitlab-runner

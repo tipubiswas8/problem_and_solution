@@ -1,0 +1,15 @@
+
+
+Problem:
+==========
+Do you trust "kylekatarnls/update-helper" to execute code and wish to enable it now? (writes "allow-plugins" to composer.json)
+
+Solution:
+==========
+Add "kylekatarnls/update-helper": true to composer.json file
+
+    "config": {
+        "preferred-install": "dist",
+		"platform-check": false,
+        "kylekatarnls/update-helper": true
+    }

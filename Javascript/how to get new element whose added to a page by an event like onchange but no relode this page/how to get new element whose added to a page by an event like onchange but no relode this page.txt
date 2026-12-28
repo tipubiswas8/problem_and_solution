@@ -1,0 +1,107 @@
+
+
+
+how to get new element whose added to a page by an event like onchange but no relode this page
+// using js
+===============================================================================================
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Detect New Element</title>
+</head>
+<body>
+  <select id="mySelect">
+    <option value="1">Option 1</option>
+    <option value="2">Option 2</option>
+  </select>
+  <div id="container"></div>
+
+  <script>
+    document.getElementById('mySelect').addEventListener('change', function() {
+      const container = document.getElementById('container');
+      const newElement = document.createElement('div');
+      newElement.id = 'newElement';
+      newElement.textContent = 'New Element Added!';
+      container.appendChild(newElement);
+    });
+
+    // Set up a MutationObserver to watch for changes in the container
+    const observer = new MutationObserver(function(mutations) {
+      mutations.forEach(function(mutation) {
+        if (mutation.addedNodes.length) {
+          mutation.addedNodes.forEach(function(node) {
+            if (node.id === 'newElement') {
+              console.log('New element detected:', node);
+              // Add your code to interact with the new element here
+            }
+          });
+        }
+      });
+    });
+
+    const config = { childList: true };
+    const targetNode = document.getElementById('container');
+    observer.observe(targetNode, config);
+  </script>
+</body>
+</html>
+
+
+
+alternative js
+===============================================================================================
+
+<tbody id="auditData">
+</tbody>
+
+<script>
+    var myElement = document.getElementById('auditData');
+    if (window.addEventListener) {
+        myElement.addEventListener('DOMSubtreeModified', contentChanged, false);
+    }
+    function contentChanged() {
+        console.log('fbjgb');
+    }
+</script>
+
+
+how to get new element whose added to a page by an event like onchange but no relode this page
+using jquery
+===============================================================================================
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Detect New Element with jQuery</title>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+  <select id="mySelect">
+    <option value="1">Option 1</option>
+    <option value="2">Option 2</option>
+  </select>
+  <div id="container"></div>
+
+  <script>
+    $('#mySelect').on('change', function() {
+      const newElement = $('<div id="newElement">New Element Added!</div>');
+      $('#container').append(newElement);
+    });
+
+    // Use event delegation to detect the new element
+    $('#container').on('DOMNodeInserted', '#newElement', function() {
+      console.log('New element detected:', this);
+      // Add your code to interact with the new element here
+    });
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+

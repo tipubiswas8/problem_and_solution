@@ -1,0 +1,218 @@
+# =============================================================================
+# GitHub Actions pipeline — LEGACY PHP/Laravel deploy, NO Docker
+# Path: .github/workflows/deploy.yml
+#
+# THE PATTERN: "atomic releases" (the real standard for non-containerized PHP,
+# same idea Capistrano/Deployer use — this is what most legacy Laravel shops
+# actually run in production, not raw `git pull` on the live folder)
+# -------------------------------------------------------------------------
+# Server layout expected on staging/production:
+#
+#   /srv/app/
+#     releases/
+#       20260804153000/     <- one folder per deploy, timestamped
+#       20260804120000/
+#     shared/
+#       .env                <- persists across releases, never overwritten
+#       storage/             <- Laravel's storage dir, persists (logs, uploads)
+#     current -> releases/20260804153000   <- symlink, this is what nginx/apache points to
+#
+# Why this matters: your live document root always points at `current`.
+# A deploy builds a brand-new release folder, links in the shared .env and
+# storage, runs migrations, THEN atomically flips the `current` symlink.
+# If anything breaks, you just re-point `current` at the previous release —
+# instant rollback, zero downtime, no half-deployed state ever visible.
+#
+# ONE-TIME SERVER SETUP (staging + production, once each)
+# -----------------------------------------------------------------------
+#   sudo mkdir -p /srv/app/releases /srv/app/shared/storage
+#   # copy your real .env into /srv/app/shared/.env
+#   # copy an empty Laravel storage skeleton into /srv/app/shared/storage
+#   # create a dedicated low-privilege "deploy" user, give it ownership:
+#   sudo chown -R deploy:deploy /srv/app
+#   # deploy user needs passwordless sudo ONLY for the php-fpm reload command
+#   # e.g. via /etc/sudoers.d/deploy:
+#   #   deploy ALL=(ALL) NOPASSWD: /usr/bin/systemctl reload php8.1-fpm
+#
+# GITHUB SETUP
+# -----------------------------------------------------------------------
+# Settings > Environments: create "staging" (no protection) and
+# "production" (add "Required reviewers" — the manual approval gate).
+#
+# Settings > Secrets: add as Environment secrets, per environment:
+#   SSH_PRIVATE_KEY   - deploy user's private key
+#   DEPLOY_HOST       - server hostname/IP
+#   DEPLOY_USER       - e.g. deploy
+#   DEPLOY_PATH       - e.g. /srv/app
+# =============================================================================
+
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # TEST — run on every push and pull request
+  # ---------------------------------------------------------------------------
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "5.6"        # match your production PHP version
+          extensions: oci8, mbstring, xml, curl, zip
+          tools: composer:v1        # Laravel 5.2 needs Composer 1.x
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare env
+        run: cp .env.testing .env && php artisan key:generate
+
+      - name: Run tests
+        run: php artisan test
+
+  # ---------------------------------------------------------------------------
+  # BUILD — produce a deployable artifact (no Docker involved)
+  # ---------------------------------------------------------------------------
+  build:
+    needs: test
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "5.6"
+          extensions: oci8, mbstring, xml, curl, zip
+          tools: composer:v1
+
+      - name: Install production dependencies
+        run: composer install --no-dev --optimize-autoloader --no-interaction
+
+      - name: Package release
+        run: |
+          tar --exclude='./.git' --exclude='./storage' --exclude='./.env' \
+              -czf release.tar.gz .
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release.tar.gz
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # DEPLOY — staging (automatic on every main-branch pipeline)
+  # ---------------------------------------------------------------------------
+  deploy_staging:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://staging.example.com
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      - name: Upload release to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: release.tar.gz
+          target: /tmp/
+
+      - name: Release + atomic switch
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: GITHUB_SHA
+          script: |
+            set -e
+            APP=${{ secrets.DEPLOY_PATH }}
+            RELEASE="$APP/releases/$(date +%Y%m%d%H%M%S)"
+            mkdir -p "$RELEASE"
+            tar -xzf /tmp/release.tar.gz -C "$RELEASE"
+            rm /tmp/release.tar.gz
+
+            ln -s "$APP/shared/.env" "$RELEASE/.env"
+            rm -rf "$RELEASE/storage"
+            ln -s "$APP/shared/storage" "$RELEASE/storage"
+
+            php "$RELEASE/artisan" migrate --force
+            php "$RELEASE/artisan" config:cache
+            php "$RELEASE/artisan" route:cache
+
+            ln -sfn "$RELEASE" "$APP/current"
+            sudo systemctl reload php5.6-fpm
+
+            # keep the last 5 releases for instant rollback, prune the rest
+            cd "$APP/releases" && ls -1t | tail -n +6 | xargs -r rm -rf
+
+  # ---------------------------------------------------------------------------
+  # DEPLOY — production (only from a version tag, gated by required
+  # reviewers on the "production" GitHub Environment)
+  # ---------------------------------------------------------------------------
+  deploy_production:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://app.example.com
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      - name: Upload release to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: release.tar.gz
+          target: /tmp/
+
+      - name: Release + atomic switch
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            set -e
+            APP=${{ secrets.DEPLOY_PATH }}
+            RELEASE="$APP/releases/$(date +%Y%m%d%H%M%S)"
+            mkdir -p "$RELEASE"
+            tar -xzf /tmp/release.tar.gz -C "$RELEASE"
+            rm /tmp/release.tar.gz
+
+            ln -s "$APP/shared/.env" "$RELEASE/.env"
+            rm -rf "$RELEASE/storage"
+            ln -s "$APP/shared/storage" "$RELEASE/storage"
+
+            php "$RELEASE/artisan" migrate --force
+            php "$RELEASE/artisan" config:cache
+            php "$RELEASE/artisan" route:cache
+
+            ln -sfn "$RELEASE" "$APP/current"
+            sudo systemctl reload php5.6-fpm
+
+            cd "$APP/releases" && ls -1t | tail -n +6 | xargs -r rm -rf

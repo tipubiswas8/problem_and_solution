@@ -1,0 +1,23 @@
+
+
+// for date
+  "LOG_DATE": "2023-08-10",
+
+// for time
+  "IN_TIME":"2023-10-11 09:00:00",
+  "OUT_TIME":"2023-10-11 18:00:00",
+  'UPDATE_TIMESTAMP' => date("Y-m-d G:i:s", strtotime($input['UPDATE_TIMESTAMP'])),
+
+
+//
+  'LOGOUT_TIME' => date("Y-m-d G:i:s"),
+  'UPDATE_TIMESTAMP' => date("Y-M-d G:i:s"),
+
+
+// save to database
+'fromDate' => date('Y-m-d', strtotime($this->input->post('fromDate')));
+'REV_DIST_DATE' => date('Y-m-d H:i:s');
+
+// retrieve and echo date
+date('d-m-Y');
+echo date('d-M-Y', strtotime($row->PO_DATE));

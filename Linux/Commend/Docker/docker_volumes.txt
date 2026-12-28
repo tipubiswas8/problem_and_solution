@@ -1,0 +1,20 @@
+
+
+1. List and inspect volumes
+===========================
+Command					Purpose
+--------------------------------------------
+docker volume ls			List all volumes
+docker volume inspect NAME		Show volume details
+docker volume ls -q			List volume names only
+docker volume ls -f dangling=true	List unused volumes
+
+
+2. Create and manage volumes
+============================
+Command	                          	Purpose
+-----------------------------------------------
+docker volume create NAME		Create a volume
+docker volume rm NAME			Remove a volume
+docker volume prune			Remove all unused volumes
+docker volume prune -a			Remove all unused volumes, including named volumes

@@ -1,0 +1,33 @@
+
+
+Laravel	                            FastAPI
+--------------------------------------------------------------
+Migration	                        Alembic
+Model	                            SQLAlchemy Model
+Seeder	                            Custom Python seed script
+
+php artisan migrate	                alembic upgrade head (python -m alembic upgrade head)
+php artisan migrate:fresh           alembic downgrade base (python -m alembic downgrade base)
+php artisan migrate:rollback	    alembic downgrade -1 (python -m alembic downgrade -1)
+php artisan db:seed	                python -m app.db.seed
+
+
+# Verify Alembic
+python -m alembic --version
+
+# Initialize Alembic (From your backend directory):
+alembic init alembic (python -m alembic init alembic)
+
+# To see migration history:
+alembic history (python -m alembic history)
+
+# Current migration:
+alembic current (python -m alembic current)
+
+
+
+# Create a migration file (This creates a new file inside your alembic/versions/ folder:)
+python -m alembic revision --autogenerate -m "initial tables"
+
+# Custom migration fresh 
+python fresh.py

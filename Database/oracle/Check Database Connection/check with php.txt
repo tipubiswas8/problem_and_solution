@@ -1,0 +1,30 @@
+<?php
+
+try {
+    $tns = '(DESCRIPTION=
+        (ADDRESS=
+            (PROTOCOL=TCP)
+            (HOST=192.168.0.246)
+            (PORT=1521)
+        )
+        (CONNECT_DATA=
+            (SERVICE_NAME=ORCL)
+        )
+    )';
+
+    $conn = new PDO(
+        "oci:dbname=" . $tns,
+        "jist_life_care_db",
+        "jist_life_care_db",
+        [
+            PDO::ATTR_CASE => PDO::CASE_UPPER
+        ]
+    );
+
+    echo "Oracle Connection Successful";
+    exit;
+
+} catch (PDOException $e) {
+    echo "Oracle Connection Failed: " . $e->getMessage();
+    exit;
+}

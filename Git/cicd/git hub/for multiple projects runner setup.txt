@@ -1,0 +1,40 @@
+
+Better approach for many repositories
+
+Download the runner once:
+
+mkdir -p /home/sohel/github-runners
+cd /home/sohel/github-runners
+
+curl -L -o actions-runner-linux-x64-2.336.0.tar.gz \
+https://github.com/actions/runner/releases/download/v2.336.0/actions-runner-linux-x64-2.336.0.tar.gz
+
+Then create a folder for each runner and extract the same archive:
+
+mkdir runner-project1
+tar -xzf actions-runner-linux-x64-2.336.0.tar.gz -C runner-project1
+
+mkdir runner-project2
+tar -xzf actions-runner-linux-x64-2.336.0.tar.gz -C runner-project2
+
+mkdir runner-project3
+tar -xzf actions-runner-linux-x64-2.336.0.tar.gz -C runner-project3
+
+Then configure each one:
+
+cd runner-project1
+./config.sh --url https://github.com/user1/repo1 --token TOKEN1
+
+# e.g ./config.sh --url https://github.com/tipubiswas6/cicd --token ANEJPQ6EBW
+
+cd ../runner-project2
+./config.sh --url https://github.com/user2/repo2 --token TOKEN2
+
+# e.g ./config.sh --url https://github.com/tipubiswas7/ati-erp --token VHOPGWN3US
+
+cd ../runner-project3
+./config.sh --url https://github.com/user3/repo3 --token TOKEN3
+
+# e.g ./config.sh --url https://github.com/tipubiswas8/hrnew --token BL3KOAWKY
+
+So you reuse the same downloaded archive, but each runner has its own directory and configuration.

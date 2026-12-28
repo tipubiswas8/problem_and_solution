@@ -1,0 +1,10 @@
+
+1. Check Docker container port mappings
+========================================
+Command					Purpose
+-----------------------------------------------------
+docker ps				Show running containers and ports
+docker ps -a				Show all containers and ports
+docker port CONTAINER			Show a container's port mappings
+docker port CONTAINER 80		Show mapping for container port 80
+docker inspect CONTAINER		Show complete container configuration

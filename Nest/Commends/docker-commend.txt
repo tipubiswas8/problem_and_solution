@@ -1,0 +1,62 @@
+
+
+1. Apply Migrations (Safe, Non-Destructive)
+Applies pending migrations without deleting existing data:
+
+# In Production Stack
+docker compose exec backend npx prisma migrate deploy
+# In Development Stack
+docker compose -f docker-compose.dev.yml exec backend npx prisma migrate deploy
+
+2. Fresh Migration / Reset (Destructive — Wipes DB & Rebuilds Schema)
+Drops the database, creates a clean schema from scratch, and runs the main seed:
+
+# In Development Stack (Interactive confirmation prompt)
+docker compose -f docker-compose.dev.yml exec backend npx prisma migrate reset
+# Force reset without confirmation prompt:
+docker compose -f docker-compose.dev.yml exec backend npx prisma migrate reset --force
+
+3. Push Schema Directly (Development Sync without Migration Files)
+docker compose -f docker-compose.dev.yml exec backend npx prisma db push
+
+4. Run Seeders
+Full Database Seed (Admin RBAC, 652 thanas, couriers, categories, 100 products, settings):
+
+docker compose -f docker-compose.dev.yml exec backend npm run seed
+# or
+docker compose -f docker-compose.dev.yml exec backend npx prisma db seed
+
+Individual Component Seeders:
+
+# Products catalog only:
+docker compose -f docker-compose.dev.yml exec backend npm run seed:products
+# Couriers & delivery zones:
+docker compose -f docker-compose.dev.yml exec backend npm run seed:courier
+# Payment methods & rules:
+docker compose -f docker-compose.dev.yml exec backend npm run seed:payment-methods
+docker compose -f docker-compose.dev.yml exec backend npm run seed:courier-payments
+# Attributes & attribute values:
+docker compose -f docker-compose.dev.yml exec backend npm run seed:attributes
+# Vendors & vendor portal:
+docker compose -f docker-compose.dev.yml exec backend npm run seed:vendors
+# Shopping guides & topics:
+docker compose -f docker-compose.dev.yml exec backend npm run seed:shopping-guides
+# Customer support tickets:
+docker compose -f docker-compose.dev.yml exec backend npm run seed:supports
+# Traffic & visitor analytics demo records:
+docker compose -f docker-compose.dev.yml exec backend npm run seed:monitoring
+
+
+
+
+
+
+
+
+
+# 1. Reset database to fresh state and recreate all tables
+docker compose exec backend npx prisma db push --force-reset
+
+# 2. Run the full database seeder
+docker compose exec backend node dist/seed.js
+

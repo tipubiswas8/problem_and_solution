@@ -1,0 +1,14 @@
+
+stages:
+  - deploy
+
+deploy:
+  stage: deploy
+  tags:
+    - shell
+  only:
+    - main
+  script:
+    - cd /var/www/cicd
+    - git pull origin main
+    - php artisan optimize:clear

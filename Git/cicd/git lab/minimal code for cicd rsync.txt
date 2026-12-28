@@ -1,0 +1,12 @@
+
+stages:
+  - deploy_production
+
+deploy_production:
+  stage: deploy_production
+  tags:
+    - jist-life-vm
+
+  script:
+    - 'echo "Deploying commit: $CI_COMMIT_SHA"'
+    - rsync -av --delete --exclude-from='.gitignore' ./ /home/sohel/tipu/projects/jist-life-care-v1/

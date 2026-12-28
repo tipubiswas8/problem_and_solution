@@ -1,0 +1,39 @@
+
+SELECT
+==========
+SELECT 
+FROM 
+WHERE 
+IN 
+NOT IN 
+AND 
+OR 
+NULL 
+IS NULL 
+IS NOT NULL 
+GROUP BY
+ORDER BY
+ASC 
+DESC
+ 
+
+CASE
+=======
+CASE
+WHEN 
+THEN 
+ELSE 
+END
+
+DAY
+=========
+DAY
+MONTH
+YEAR
+
+JOIN 
+=============
+JOIN
+ON
+LEFT JOIN
+RIGHT JOIN 

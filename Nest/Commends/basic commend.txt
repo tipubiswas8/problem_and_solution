@@ -1,0 +1,63 @@
+
+
+
+
+
+Run Nestjs Project:
+-----------------------------------------
+# Normal mode:
+npm run start
+
+# Development/watch mode:
+npm run start:dev
+
+# Production mode:
+npm run build
+npm run start:prod
+
+-----------------------------------------
+For TypeORM
+============
+# Drop the Database Schema (This deletes all tables and data)
+npx typeorm-ts-node-commonjs schema:drop -d src/data-source.ts
+
+# Run Migration (This rebuilds all tables according to the migration files)
+npm run migration:run
+
+# Run the Database Seeder 
+npm run seed
+
+# You can run them all at once in a single line
+# npx typeorm-ts-node-commonjs schema:drop -d src/data-source.ts && npm run migration:run && npm run seed
+
+
+For Prisma
+==========
+# Run migrations
+# If you already have migration files and want to apply them:
+npx prisma migrate deploy
+
+# For local development, usually:
+npx prisma migrate dev
+
+# Fresh migration / reset database
+# Prisma has a direct equivalent to migrate:fresh:
+npx prisma migrate reset
+
+# Run the seed
+npx prisma db seed
+
+
+npx prisma db push
+npx prisma migrate dev --name init
+
+
+# To forcibly drop and recreate the schema based on your current schema.prisma.
+npx prisma db push --force-reset 
+
+# To insert all roles, permissions, menus, products, attributes, and variants.
+npm run seed 
+npm run seed:products
+npm run seed:address
+npm run seed:courier
+

@@ -1,0 +1,40 @@
+
+# cd /home/sohel/tipu/projects/cicd
+==========================================================================
+
+# 1) gitlab-runner OWNS everything (so CI can always create/delete/modify files).
+#    Group is www-data everywhere (so php-fpm can at least READ the whole app).
+sudo chown -R gitlab-runner:www-data .
+
+# 2) Sane baseline: owner rwx, group read+traverse only, by default
+sudo find . -type d -exec chmod 755 {} \;
+sudo find . -type f -exec chmod 644 {} \;
+
+# 3) Only the runtime-writable paths get group WRITE too, plus setgid so
+#    anything created later (by either user) automatically inherits group www-data
+sudo chmod -R 775 storage bootstrap/cache
+sudo find storage bootstrap/cache -type d -exec chmod g+s {} \;
+
+# Add to .gitignore:
+===========================================================================
+
+/storage
+/bootstrap/cache/*
+!/bootstrap/cache/.gitignore
+
+# And make sure your .gitlab-ci.yml actually uses it as the exclude source:
+===========================================================================
+
+stages:
+  - deploy_production
+
+deploy_production:
+  stage: deploy_production
+  tags:
+    - production
+
+  script:
+    - 'echo "Deploying commit: $CI_COMMIT_SHA"'
+    - rsync -av --delete --exclude-from='.gitignore' ./ /home/sohel/tipu/projects/cicd/
+    - cd /home/sohel/tipu/projects/cicd
+    - docker compose up -d --build

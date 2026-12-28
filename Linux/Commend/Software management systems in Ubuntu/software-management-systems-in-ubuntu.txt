@@ -1,0 +1,206 @@
+
+Ubuntu supports several software installation and package management systems. They do not all work in the same way.
+# 1. Software management systems in Ubuntu
+These are the main systems you may encounter on Ubuntu.
+
+1. APT (Advanced Package Tool)
+
+Ubuntu's primary package manager. Downloads and manages software from configured repositories.
+Essential
+
+
+2. DPKG (Debian Package)
+
+Low-level package management tool. Installs and removes .deb packages.
+
+
+3. Snap
+
+Ubuntu-supported application packaging and distribution system.
+Important
+
+
+4. Flatpak
+
+Universal application packaging system. Applications are commonly obtained from Flathub.
+
+
+5. AppImage
+
+Portable application format. Applications can run without traditional package installation.
+
+
+6. Homebrew
+
+An optional package manager that can also be installed on Ubuntu.
+
+
+
+# 2. How to manage each one in Ubuntu
+Here is a practical command reference.
+A. APT
+# List installed packages
+apt list --installed
+
+# Search software
+apt search vlc
+
+# Install
+sudo apt install vlc
+
+# Update package information
+sudo apt update
+
+# Upgrade installed software
+sudo apt upgrade
+
+# Remove
+sudo apt remove vlc
+
+# Completely remove
+sudo apt purge vlc
+
+
+B. DPKG
+# List installed packages
+dpkg -l
+
+# Search installed packages
+dpkg -l | grep vlc
+
+# Install local DEB
+sudo dpkg -i package.deb
+
+# Remove
+sudo dpkg -r package-name
+
+# Completely remove
+sudo dpkg -P package-name
+
+
+C. Snap
+# List installed applications
+snap list
+
+# Search applications
+snap find vlc
+
+# Install
+sudo snap install package-name
+
+# Update all Snap packages
+sudo snap refresh
+
+# Remove
+sudo snap remove package-name
+
+# Remove including saved Snap data
+sudo snap remove --purge package-name
+
+
+D. Flatpak
+First check whether Flatpak is installed:
+flatpak --version
+
+
+If it is not installed:
+sudo apt install flatpak
+
+
+Then:
+# List installed applications
+flatpak list
+
+# Search
+flatpak search vlc
+
+# Install
+flatpak install flathub application-id
+
+# Update
+flatpak update
+
+# Remove
+flatpak uninstall application-id
+
+# Remove unused runtimes
+flatpak uninstall --unused
+
+
+E. AppImage
+AppImage doesn't have a centralized package database like APT or Snap.
+
+For example:
+# Make executable
+chmod +x application.AppImage
+
+# Run
+./application.AppImage
+
+
+To uninstall, delete the AppImage file and remove any desktop integration or associated data if present.
+F. Homebrew
+If you have installed Homebrew:
+# List installed packages
+brew list
+
+# Search
+brew search package-name
+
+# Install
+brew install package-name
+
+# Update
+brew update
+
+# Upgrade
+brew upgrade
+
+# Uninstall
+brew uninstall package-name
+
+
+# 3. How to identify which system installed an application?
+Suppose you want to find out how VLC was installed.
+
+Run these commands:
+# Check APT/DPKG
+dpkg -l | grep vlc
+
+# Check Snap
+snap list | grep vlc
+
+# Check Flatpak
+flatpak list | grep -i vlc
+
+# Check Homebrew
+brew list | grep vlc
+
+
+Note that an application might have multiple installations through different systems.
+# 4. Important differences
+System	Repository	Dependencies	Uninstall
+APT	Ubuntu repositories / PPAs	APT-managed	apt remove
+DPKG	Local DEB files	Manual dependency resolution	dpkg -r
+Snap	Snap Store	Bundled/runtime-managed	snap remove
+Flatpak	Flathub / other remotes	Runtime-managed	flatpak uninstall
+AppImage	Developer download	Usually bundled	Delete file
+Homebrew	Homebrew repositories	Homebrew-managed	brew uninstall
+# 5. My recommendation: Ubuntu software audit
+If your goal is to understand everything installed on your Ubuntu computer, start by executing these commands:
+echo "========== APT / DPKG =========="
+dpkg -l
+
+echo "========== SNAP =========="
+snap list
+
+echo "========== FLATPAK =========="
+flatpak list
+
+echo "========== HOMEBREW =========="
+brew list
+
+
+Some commands may report that the relevant package manager is not installed. That's fine.
+
+One important distinction: These commands won't show every application on your machine. For example, manually downloaded AppImages, manually extracted programs, Docker containers and applications installed through language-specific tools may not appear.

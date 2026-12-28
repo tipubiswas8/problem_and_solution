@@ -1,0 +1,177 @@
+# =============================================================================
+# GitLab CI/CD pipeline — LEGACY PHP/Laravel deploy, NO Docker, NO SSH
+#
+# THE PATTERN: "runner-on-target" + "atomic releases"
+# -------------------------------------------------------------------------
+# No SSH:  a separate GitLab Runner is registered directly ON each deploy
+#          server (SHELL executor this time, not Docker — there's no Docker
+#          on this box). It polls GitLab over outbound HTTPS for jobs, so no
+#          inbound port or SSH key is needed. `tags: [production]` routes
+#          the deploy job to run locally on that exact machine.
+#
+# No Docker: the deploy step extracts the build's tarball artifact into a
+#          timestamped `releases/<ts>/` folder, links in the shared `.env`
+#          and `storage/`, runs migrations, then atomically flips a
+#          `current` symlink to the new release. Your webserver's document
+#          root always points at `current` — rollback is just re-pointing
+#          the symlink at a previous release.
+#
+# Note: the tarball built in the `build` stage doesn't need to be manually
+# copied anywhere — GitLab stores job artifacts centrally and automatically
+# downloads them into any later-stage job's workspace, regardless of which
+# runner executes that job. So the deploy job just finds release.tar.gz
+# sitting in its working directory, no transfer step needed.
+#
+# Server layout expected on staging/production:
+#   /srv/app/
+#     releases/
+#       20260804153000/
+#       20260804120000/
+#     shared/
+#       .env
+#       storage/
+#     current -> releases/20260804153000
+#
+# SETUP — do this once per server
+# -------------------------------------------------------------------------
+# On the STAGING server:
+#   sudo gitlab-runner register \
+#     --url https://your-gitlab-instance.com \
+#     --registration-token <staging-runner-token> \
+#     --executor shell \
+#     --tag-list "staging" \
+#     --description "staging-deploy-runner"
+#
+# On the PRODUCTION server (repeat with its own token/tag):
+#   sudo gitlab-runner register \
+#     --url https://your-gitlab-instance.com \
+#     --registration-token <production-runner-token> \
+#     --executor shell \
+#     --tag-list "production" \
+#     --description "production-deploy-runner"
+#
+# Each of these runners needs PHP + the required extensions installed
+# locally (matching production), since the migrate/cache commands run
+# directly on this machine.
+#
+#   sudo mkdir -p /srv/app/releases /srv/app/shared/storage
+#   # copy your real .env into /srv/app/shared/.env
+#   # copy an empty Laravel storage skeleton into /srv/app/shared/storage
+#   sudo chown -R gitlab-runner:gitlab-runner /srv/app
+#   # gitlab-runner needs passwordless sudo ONLY for the reload command:
+#   #   gitlab-runner ALL=(ALL) NOPASSWD: /usr/bin/systemctl reload php5.6-fpm
+#
+# For the test/build stages, keep using your normal shared/central runner —
+# only the deploy jobs need to run ON the target machines.
+# =============================================================================
+
+stages:
+  - test
+  - build
+  - deploy_staging
+  - deploy_production
+
+# -----------------------------------------------------------------------------
+# TEST — runs on your normal shared runner, every push/MR
+# -----------------------------------------------------------------------------
+test:
+  stage: test
+  image: php:5.6-cli                 # match your production PHP version
+  before_script:
+    - apt-get update && apt-get install -y libaio1 unzip git
+    - curl -sS https://getcomposer.org/installer | php -- --1
+    - php composer.phar install --no-interaction --prefer-dist
+  script:
+    - cp .env.testing .env || true
+    - php artisan key:generate
+    - php artisan test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# -----------------------------------------------------------------------------
+# BUILD — produce a deployable tarball on your normal shared runner
+# -----------------------------------------------------------------------------
+build:
+  stage: build
+  image: php:5.6-cli
+  before_script:
+    - apt-get update && apt-get install -y libaio1 unzip git
+    - curl -sS https://getcomposer.org/installer | php -- --1
+    - php composer.phar install --no-dev --optimize-autoloader --no-interaction
+  script:
+    - tar --exclude='./.git' --exclude='./storage' --exclude='./.env' -czf release.tar.gz .
+  artifacts:
+    paths:
+      - release.tar.gz
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# -----------------------------------------------------------------------------
+# DEPLOY — staging (runs directly ON the staging server, no SSH)
+# -----------------------------------------------------------------------------
+deploy_staging:
+  stage: deploy_staging
+  tags:
+    - staging               # <- routes this job to the runner registered on staging
+  environment:
+    name: staging
+    url: https://staging.example.com
+  script:
+    - |
+      set -e
+      APP=/srv/app
+      RELEASE="$APP/releases/$(date +%Y%m%d%H%M%S)"
+      mkdir -p "$RELEASE"
+      tar -xzf release.tar.gz -C "$RELEASE"
+
+      ln -s "$APP/shared/.env" "$RELEASE/.env"
+      rm -rf "$RELEASE/storage"
+      ln -s "$APP/shared/storage" "$RELEASE/storage"
+
+      php "$RELEASE/artisan" migrate --force
+      php "$RELEASE/artisan" config:cache
+      php "$RELEASE/artisan" route:cache
+
+      ln -sfn "$RELEASE" "$APP/current"
+      sudo systemctl reload php5.6-fpm
+
+      cd "$APP/releases" && ls -1t | tail -n +6 | xargs -r rm -rf
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# -----------------------------------------------------------------------------
+# DEPLOY — production (runs directly ON the production server, no SSH,
+# manual click + only from a version tag = the release gate)
+# -----------------------------------------------------------------------------
+deploy_production:
+  stage: deploy_production
+  tags:
+    - production            # <- routes this job to the runner registered on production
+  environment:
+    name: production
+    url: https://app.example.com
+  script:
+    - |
+      set -e
+      APP=/srv/app
+      RELEASE="$APP/releases/$(date +%Y%m%d%H%M%S)"
+      mkdir -p "$RELEASE"
+      tar -xzf release.tar.gz -C "$RELEASE"
+
+      ln -s "$APP/shared/.env" "$RELEASE/.env"
+      rm -rf "$RELEASE/storage"
+      ln -s "$APP/shared/storage" "$RELEASE/storage"
+
+      php "$RELEASE/artisan" migrate --force
+      php "$RELEASE/artisan" config:cache
+      php "$RELEASE/artisan" route:cache
+
+      ln -sfn "$RELEASE" "$APP/current"
+      sudo systemctl reload php5.6-fpm
+
+      cd "$APP/releases" && ls -1t | tail -n +6 | xargs -r rm -rf
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_TAG'

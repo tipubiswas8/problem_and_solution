@@ -1,0 +1,11 @@
+
+Current Branch 
+--------------
+Sohel
+
+=> Switch To Master Branch
+=> Go To Branch 
+=> Marge Into Current Branch
+=> Click on Sohel 
+=> Click on Create a Marge Commit
+=> Finally Push

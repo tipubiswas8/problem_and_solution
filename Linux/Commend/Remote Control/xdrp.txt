@@ -1,0 +1,17 @@
+
+
+sudo apt update
+sudo apt install xrdp -y
+sudo systemctl enable --now xrdp
+
+# Make xrdp start an XFCE desktop
+echo "xfce4-session" > ~/.xsession
+
+# Let xrdp read the SSL certificate, then restart
+sudo adduser xrdp ssl-cert
+sudo systemctl restart xrdp
+
+# Only if UFW is enabled
+sudo ufw allow 3389/tcp
+
+

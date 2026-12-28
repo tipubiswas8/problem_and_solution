@@ -1,0 +1,35 @@
+services:                        # Top-level section
+  app:                           # Service name
+    image: nginx:latest          # Docker image
+    container_name: my-nginx     # Container name
+    build:                       # Build configuration
+      context: .                 # Build context directory
+    ports:                       # Port mapping
+      - "8080:80"
+    volumes:                     # Volume mapping
+      - ./html:/usr/share/nginx/html
+    environment:                 # Environment variables
+      APP_ENV: development
+    depends_on:                  # Service dependencies
+      - database
+    networks:                    # Network assignment
+      - my-network
+    restart: unless-stopped      # Restart policy
+
+  database:                      # Service name
+    image: postgres:16
+    container_name: my-postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: mydb
+    ports:
+      - "5432:5432"
+    networks:
+      - my-network
+    restart: unless-stopped
+
+networks:                        # Top-level network section
+  my-network:                    # Network name
+    driver: bridge               # Network driver
+

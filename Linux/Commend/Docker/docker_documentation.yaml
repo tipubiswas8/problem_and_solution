@@ -1,0 +1,226 @@
+Create an empty file:
+touch filename.txt
+---------------------------------------------------------------------
+Install Docker on Ubuntu 26.04
+# Update system
+sudo apt update && sudo apt upgrade -y
+
+# Install Docker
+sudo apt install docker.io docker-compose -y
+
+# Install util-linux-extra (for newgrp command)
+sudo apt install util-linux-extra -y
+
+# Add your user to docker group (run without sudo)
+# sudo usermod -aG docker sohel
+# $USER → An environment variable that represents the currently logged-in user e.g:(sohel)
+sudo usermod -aG docker $USER
+newgrp docker
+
+# Verify installation
+docker --version
+docker compose --version
+
+# Verify it groups
+groups
+
+# Test Docker
+docker run hello-world
+
+# See Docker info
+docker info
+
+# Install Buildx
+sudo apt update
+sudo apt install docker-buildx-plugin
+
+# Verify buildx:
+docker buildx version
+
+---------------------------------------------------------------------
+Essential Docker Commands You'll Use Daily
+
+# Build/Create image
+docker build -t my-image .
+
+# See all images
+docker images
+
+# Create a container with container name without starting
+docker create --name my-container my-image
+
+# Start container
+docker start container_id/container_name
+
+# Run/Create container with container name with start
+docker run --name my-container my-image
+
+# Run/Create container with port
+docker run -p 8000:8000 my-image
+
+# Run in background with port 
+docker run -d -p 8000:8000 my-image
+
+# See running containers
+docker ps
+
+# See all containers (all, including stopped)
+docker ps -a
+
+# only stopped ones
+docker ps -a --filter "status=exited"
+  
+# Stop container
+docker stop container_id/container_name
+
+# Remove container
+docker rm container_id/container_name
+
+# Remove associated anonymous volumes (optional) (note:When removing a container, also delete its anonymous volumes)
+docker rm -v container_id/container_name
+
+# If you have named volumes you no longer need:
+docker volume ls
+docker volume rm volume_name
+
+# Remove unused build cache
+docker builder prune
+
+# Remove all build cache:
+docker builder prune -a
+
+# Execute command in container
+docker exec -it container_id/container_name bash
+
+# Enter into container
+docker exec -it container_id/container_name sh 
+
+# Rebuild
+docker compose build --no-cache
+
+# View logs
+docker logs container_id/container_name
+
+# Check php version
+docker exec -it php56 php -v 
+
+# Check extensions
+docker exec -it php56 php -m 
+
+
+# Docker Compose
+docker compose up -d       # Start
+docker compose down        # Stop
+docker compose logs -f     # View logs
+docker compose ps          # List services
+docker compose restart     # Restart services
+# Start all services
+docker compose up -d
+# View logs
+docker compose logs -f
+# Stop
+docker compose down
+
+# Rebuild all images and start containers
+docker compose up -d --build
+
+
+
+How to completely remove a Docker image:
+----------------------------------------
+# List your images
+docker images
+
+# List running containers:
+docker ps
+
+# Stop the container (stop any containers using the image):
+docker stop container_id/container_name
+
+# Remove the container
+docker rm container_id/container_name
+
+# Remove the image  (note:You cannot remove an image if a container (even a stopped one) still references this image.)
+docker rmi image_id/image_name
+
+# To stop and remove all Docker Compose services, containers, networks, and volumes, run:
+docker compose down --volumes --remove-orphans
+
+# If you also want to remove images
+docker compose down -v --remove-orphans --rmi all
+
+
+
+
+
+
+
+
+
+
+
+# Remove unused images, networks, containers, and volumes
+docker system prune
+
+# To remove everything that's unused, including unused images and volumes:
+docker system prune -a --volumes
+
+# If you want to delete absolutely everything in Docker
+# ⚠️ Warning: This removes all containers, images, networks, volumes, and build cache that Docker manages.
+docker system prune -a --volumes
+
+# Where Docker stores data
+# On Linux, Docker's data is typically stored in:
+# /var/lib/docker
+# Normally, you should not manually delete files from this directory while the Docker daemon is running. Use Docker commands instead.
+
+
+# To completely reset Docker (advanced)
+# If your goal is to wipe all Docker data from the machine:
+# Stop Docker:
+sudo systemctl stop docker
+
+# Delete Docker's data directory: (This removes everything Docker knows about: all images, containers, volumes, networks, caches, and metadata.)
+sudo rm -rf /var/lib/docker
+
+# Start Docker again:
+sudo systemctl start docker
+
+
+
+Rename an image
+
+Images are identified by repository:tag, so "renaming" means adding a new tag and removing the old one:
+# Rename an image (tag the new name, then remove the old one)
+
+# Example 1: frontend (the new name)
+docker tag servicebee-frontend servicebee-frontend-img
+# or 
+docker tag servicebee-frontend:latest servicebee-frontend-img:latest
+# remove the old image
+docker rmi servicebee-frontend:latest
+
+# Example 2: backend (the new name)
+docker tag servicebee-backend servicebee-backend-one
+# or 
+docker tag servicebee-backend:latest servicebee-backend-one:latest
+# remove the old image
+docker rmi servicebee-backend:latest
+
+
+Rename a Docker container
+
+# List containers to find the current name
+docker ps -a
+
+# Example 1: Rename (works on running or stopped containers, no restart needed)
+docker rename electro-hub-frontend electro-hub-frontend-app
+
+# Example 2: backend
+docker rename electro-hub-backend electro-hub-backend-cnt
+
+
+
+
+
+

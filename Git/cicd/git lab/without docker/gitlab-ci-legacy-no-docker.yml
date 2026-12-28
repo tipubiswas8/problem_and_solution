@@ -1,0 +1,164 @@
+# =============================================================================
+# GitLab CI/CD pipeline — LEGACY PHP/Laravel deploy, NO Docker
+# Pattern: test -> build tarball -> SSH deploy (staging/production)
+#
+# THE PATTERN: "atomic releases" (the real standard for non-containerized
+# PHP — same idea Capistrano/Deployer automate)
+# -------------------------------------------------------------------------
+# Server layout expected on staging/production:
+#
+#   /srv/app/
+#     releases/
+#       20260804153000/     <- one folder per deploy, timestamped
+#       20260804120000/
+#     shared/
+#       .env                <- persists across releases, never overwritten
+#       storage/             <- Laravel's storage dir, persists (logs, uploads)
+#     current -> releases/20260804153000   <- symlink, this is what nginx/apache points to
+#
+# Your webserver's document root always points at `current`. A deploy builds
+# a brand-new release folder, links in the shared .env/storage, runs
+# migrations, THEN atomically flips the `current` symlink. Rollback is just
+# re-pointing the symlink at the previous release — no rebuild needed.
+#
+# ONE-TIME SERVER SETUP (staging + production, once each)
+# -------------------------------------------------------------------------
+#   sudo mkdir -p /srv/app/releases /srv/app/shared/storage
+#   # copy your real .env into /srv/app/shared/.env
+#   # copy an empty Laravel storage skeleton into /srv/app/shared/storage
+#   sudo chown -R deploy:deploy /srv/app
+#   # deploy user needs passwordless sudo ONLY for the reload command, e.g.
+#   # via /etc/sudoers.d/deploy:
+#   #   deploy ALL=(ALL) NOPASSWD: /usr/bin/systemctl reload php5.6-fpm
+#
+# GITLAB SETUP
+# -------------------------------------------------------------------------
+# In GitLab: Settings > CI/CD > Variables (mask + protect where noted):
+#   SSH_PRIVATE_KEY    (protected, masked)  - deploy user's private key
+#   STAGING_HOST       (protected)          - e.g. staging.example.com
+#   PRODUCTION_HOST     (protected)          - e.g. app.example.com
+#   DEPLOY_USER        (protected)          - e.g. deploy
+#   DEPLOY_PATH        (protected)          - e.g. /srv/app
+# =============================================================================
+
+stages:
+  - test
+  - build
+  - deploy_staging
+  - deploy_production
+
+# -----------------------------------------------------------------------------
+# TEST — run against every push/MR, before anything is built
+# -----------------------------------------------------------------------------
+test:
+  stage: test
+  image: php:5.6-cli                 # match your production PHP version
+  before_script:
+    - apt-get update && apt-get install -y libaio1 unzip git
+    - curl -sS https://getcomposer.org/installer | php -- --1
+    - php composer.phar install --no-interaction --prefer-dist
+  script:
+    - cp .env.testing .env || true
+    - php artisan key:generate
+    - php artisan test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# -----------------------------------------------------------------------------
+# BUILD — produce a deployable tarball, no Docker involved
+# -----------------------------------------------------------------------------
+build:
+  stage: build
+  image: php:5.6-cli
+  before_script:
+    - apt-get update && apt-get install -y libaio1 unzip git
+    - curl -sS https://getcomposer.org/installer | php -- --1
+    - php composer.phar install --no-dev --optimize-autoloader --no-interaction
+  script:
+    - tar --exclude='./.git' --exclude='./storage' --exclude='./.env' -czf release.tar.gz .
+  artifacts:
+    paths:
+      - release.tar.gz
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# -----------------------------------------------------------------------------
+# DEPLOY (shared template) — copy the tarball over, release + atomic switch
+# -----------------------------------------------------------------------------
+.deploy_template: &deploy_template
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache openssh-client rsync
+    - eval "$(ssh-agent -s)"
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+# -----------------------------------------------------------------------------
+# DEPLOY — staging (automatic on every main-branch pipeline)
+# -----------------------------------------------------------------------------
+deploy_staging:
+  <<: *deploy_template
+  stage: deploy_staging
+  environment:
+    name: staging
+    url: https://staging.example.com
+  variables:
+    DEPLOY_HOST: $STAGING_HOST
+  script:
+    - rsync -az release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/release.tar.gz"
+    - ssh "$DEPLOY_USER@$DEPLOY_HOST" "
+        set -e &&
+        APP=$DEPLOY_PATH &&
+        RELEASE=\$APP/releases/\$(date +%Y%m%d%H%M%S) &&
+        mkdir -p \$RELEASE &&
+        tar -xzf /tmp/release.tar.gz -C \$RELEASE &&
+        rm /tmp/release.tar.gz &&
+        ln -s \$APP/shared/.env \$RELEASE/.env &&
+        rm -rf \$RELEASE/storage &&
+        ln -s \$APP/shared/storage \$RELEASE/storage &&
+        php \$RELEASE/artisan migrate --force &&
+        php \$RELEASE/artisan config:cache &&
+        php \$RELEASE/artisan route:cache &&
+        ln -sfn \$RELEASE \$APP/current &&
+        sudo systemctl reload php5.6-fpm &&
+        cd \$APP/releases && ls -1t | tail -n +6 | xargs -r rm -rf
+      "
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# -----------------------------------------------------------------------------
+# DEPLOY — production (manual click, only from a tag = real "release" gate)
+# -----------------------------------------------------------------------------
+deploy_production:
+  <<: *deploy_template
+  stage: deploy_production
+  environment:
+    name: production
+    url: https://app.example.com
+  variables:
+    DEPLOY_HOST: $PRODUCTION_HOST
+  script:
+    - rsync -az release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/release.tar.gz"
+    - ssh "$DEPLOY_USER@$DEPLOY_HOST" "
+        set -e &&
+        APP=$DEPLOY_PATH &&
+        RELEASE=\$APP/releases/\$(date +%Y%m%d%H%M%S) &&
+        mkdir -p \$RELEASE &&
+        tar -xzf /tmp/release.tar.gz -C \$RELEASE &&
+        rm /tmp/release.tar.gz &&
+        ln -s \$APP/shared/.env \$RELEASE/.env &&
+        rm -rf \$RELEASE/storage &&
+        ln -s \$APP/shared/storage \$RELEASE/storage &&
+        php \$RELEASE/artisan migrate --force &&
+        php \$RELEASE/artisan config:cache &&
+        php \$RELEASE/artisan route:cache &&
+        ln -sfn \$RELEASE \$APP/current &&
+        sudo systemctl reload php5.6-fpm &&
+        cd \$APP/releases && ls -1t | tail -n +6 | xargs -r rm -rf
+      "
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_TAG'

@@ -1,0 +1,52 @@
+
+
+# version check
+python -m pip --version
+
+# install dependencies
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+
+# run the application
+uvicorn main:app --reload --host 0.0.0.0
+
+================================================
+# Create virtual environment
+python -m venv venv
+
+# Activate venv
+.\venv\Scripts\Activate.ps1
+
+# Upgrade pip inside the virtual environment
+python -m pip install --upgrade pip
+
+# Install your requirements
+python -m pip install -r requirements.txt
+
+# Verify Uvicorn
+python -m uvicorn --version
+
+# Start your FastAPI server
+python -m uvicorn main:app --reload
+python -m uvicorn main:app --reload --host 0.0.0.0
+python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+
+// in case of using app folder structure
+python -m uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload --host 0.0.0.0
+python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+# app url 
+http://localhost:8000
+
+# Swagger Url
+http://localhost:8000/docs
+
+
+# deactivate venv
+deactivate
+
+# delete the existing venv:
+Remove-Item -Recurse -Force .\venv
+
+
